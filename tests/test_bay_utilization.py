@@ -92,8 +92,8 @@ def test_should_sort_busiest_bays_descending():
         assert result.iloc[2]['bay_name'] == 'Bay A'  # Lowest utilization
 
 
-def test_should_use_config_operating_hours():
-    """Test that config operating hours are used."""
+def test_should_calculate_utilization_using_configured_hours():
+    """Test that utilization percentage is calculated using configured operating schedule."""
     service = BayAnalysisService()
     
     # 14 days: (14/7) * 5 days/week * 8 hours/day = 80 available hours
@@ -170,10 +170,12 @@ def test_should_include_bay_name_and_type_in_result():
 
 
 def test_should_handle_multiple_assignments_per_bay():
-    """Test that multiple assignments per bay are summed."""
+    """Test that multiple assignments per bay are summed and utilization calculated correctly."""
     service = BayAnalysisService()
     
     # Bay A has 3 assignments: 10 + 15 + 15 = 40 hours
+    # Over 7 days: (7/7) * 5 days/week * 8 hours/day = 40 available hours
+    # Utilization: 40/40 = 100%
     mock_data = pd.DataFrame([
         {
             'bay_id': 1,
@@ -210,3 +212,38 @@ def test_should_handle_multiple_assignments_per_bay():
         # Should have single row with summed hours
         assert len(result) == 1
         assert result.iloc[0]['total_occupied_hours'] == 40.0
+        # Verify utilization percentage is correct (40/40 = 100%)
+        assert result.iloc[0]['utilization_percent'] == 100.0
+
+
+def test_should_handle_zero_operating_hours_gracefully():
+    """Test graceful handling when configured operating hours are zero."""
+    service = BayAnalysisService()
+    
+    mock_data = pd.DataFrame([
+        {
+            'bay_id': 1,
+            'bay_name': 'Bay A',
+            'bay_type': 'Standard',
+            'occupied_hours': 10.0,
+            'bay_entry_at': pd.Timestamp('2024-01-01'),
+            'bay_exit_at': pd.Timestamp('2024-01-07'),
+        }
+    ])
+    
+    # Patch config to have zero operating hours
+    with patch('config.OPERATING_HOURS_PER_DAY', 0):
+        with patch.object(service.db, 'get_bay_assignments', return_value=mock_data):
+            # Should either return empty result or handle zero division
+            try:
+                result = service.calculate_bay_utilization(
+                    start_date='2024-01-01',
+                    end_date='2024-01-07'
+                )
+                # If it doesn't raise an error, should return empty or zero utilization
+                if len(result) > 0:
+                    assert result.iloc[0]['utilization_percent'] == 0.0 or result.iloc[0]['available_hours'] == 0
+            except ZeroDivisionError:
+                # If ZeroDivisionError is raised, test documents the current behavior
+                # This should be fixed in the implementation to handle gracefully
+                pytest.fail("BayAnalysisService should handle zero operating hours without raising ZeroDivisionError")

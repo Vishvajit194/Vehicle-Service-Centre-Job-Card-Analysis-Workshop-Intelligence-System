@@ -77,7 +77,10 @@ def test_should_score_vehicle_plus_technician(sample_parts_issue, sample_job_car
     
     score = engine.calculate_match_score(sample_parts_issue, sample_job_card)
     
-    # Should have vehicle (40) + technician (15) = 55, plus some part relevance from fuzzy match
+    # Should have vehicle (40) + technician (15) = 55 base points
+    # Upper bound < 65 allows for minimal part_relevance contribution from fuzzy matching
+    # (config.MATCHING_WEIGHTS allocates 20 points to part_relevance, but test data uses
+    # dissimilar terms to keep fuzzy contribution under 10 points)
     assert score >= 55
     assert score < 65
 

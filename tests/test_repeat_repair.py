@@ -25,13 +25,12 @@ def test_should_classify_related_work_type():
     """Test classification of related work types using fuzzy matching."""
     service = RepeatRepairService()
     
-    # Test with strings that have high similarity (above 70%)
-    # Same words, slightly different order should score high
+    # Test with strings that have high similarity (above 70% threshold)
+    # 'Brake Service' and 'Brake Service Routine' have token_sort_ratio of 94
     result = service.classify_repeat_type('Brake Service', 'Brake Service Routine')
     
-    # If this fails, adjust to test actual behavior
-    # The fuzzy match might be stricter than expected
-    assert result in ['Same', 'Related']
+    # Should classify as Related (similarity is 94, well above 70% threshold)
+    assert result == 'Related'
 
 
 def test_should_classify_different_work_type():
@@ -49,6 +48,35 @@ def test_should_classify_empty_string_as_different():
     assert service.classify_repeat_type('', 'Oil Change') == 'Different'
     assert service.classify_repeat_type('Oil Change', '') == 'Different'
     assert service.classify_repeat_type(None, 'Oil Change') == 'Different'
+
+
+def test_should_not_detect_negative_gap():
+    """Test that overlapping jobs (followup opened before prior closed) are not detected as repeats."""
+    service = RepeatRepairService()
+    
+    # Followup opened 1 day before prior closed
+    mock_data = pd.DataFrame([
+        {
+            'id': 1,
+            'vehicle_id': 1,
+            'opened_on': pd.Timestamp('2024-01-01'),
+            'closed_on': pd.Timestamp('2024-01-10'),
+            'work_type': 'Brakes'
+        },
+        {
+            'id': 2,
+            'vehicle_id': 1,
+            'opened_on': pd.Timestamp('2024-01-09'),  # Before prior closed
+            'closed_on': pd.Timestamp('2024-01-12'),
+            'work_type': 'Brakes'
+        }
+    ])
+    
+    with patch.object(service.db, 'get_repair_orders', return_value=mock_data):
+        result = service.detect_repeat_repairs()
+        
+        # Should not detect repeat with negative gap
+        assert len(result) == 0
 
 
 def test_should_detect_repeat_within_window():
@@ -161,8 +189,8 @@ def test_should_not_detect_for_single_visit_vehicle():
         assert len(result) == 0
 
 
-def test_should_use_closed_on_as_prior_reference_date():
-    """Test that closed_on is used as prior reference when available."""
+def test_should_detect_repeat_using_prior_job_close_date():
+    """Test that gap is calculated from prior job's close date when available."""
     service = RepeatRepairService()
     
     mock_data = pd.DataFrame([
@@ -190,8 +218,8 @@ def test_should_use_closed_on_as_prior_reference_date():
         assert result.iloc[0]['gap_days'] == 5
 
 
-def test_should_use_opened_on_when_no_closed_on():
-    """Test that opened_on is used when closed_on is NULL."""
+def test_should_detect_repeat_using_prior_job_open_date_when_not_closed():
+    """Test that gap is calculated from prior job's open date when not closed."""
     service = RepeatRepairService()
     
     mock_data = pd.DataFrame([

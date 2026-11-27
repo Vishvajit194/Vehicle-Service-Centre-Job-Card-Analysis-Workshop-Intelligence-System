@@ -97,8 +97,8 @@ def test_should_calculate_average_of_list():
     assert result == 3.0
 
 
-def test_should_skip_none_in_average():
-    """Test that None values are skipped in average."""
+def test_should_calculate_average_ignoring_null_values():
+    """Test that average calculation skips None values."""
     result = calculate_average([1, None, 3])
     assert result == 2.0
 
@@ -121,7 +121,7 @@ def test_should_calculate_median_even_count():
     assert result == 2.5
 
 
-def test_should_skip_none_in_median():
-    """Test that None values are skipped in median."""
+def test_should_calculate_median_ignoring_null_values():
+    """Test that median calculation skips None values."""
     result = calculate_median([1, None, 5])
     assert result == 3.0
