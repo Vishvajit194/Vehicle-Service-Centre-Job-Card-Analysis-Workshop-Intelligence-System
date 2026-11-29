@@ -116,14 +116,21 @@ class LabourMatchingEngine:
         
         IMPORTANT: labour_entries table has no date/timestamp columns, so date_proximity 
         scoring (15 points) cannot be applied. The 15 points are reserved in config but 
-        effectively unreachable, reducing max achievable score to 85/100.
+        effectively unreachable, reducing maximum achievable score to 85/100.
+        
+        Maximum achievable score: 85/100
+        - Technician match: 25 points
+        - Operation code match: 25 points  
+        - Service type match: 20 points
+        - Description similarity: 15 points
+        - Date proximity: 15 points (N/A - no timestamp in labour_entries)
         
         Args:
             labour_entry: Series containing labour entry data
             job_card: Series containing repair order data
         
         Returns:
-            Match score (0-85, though scale is 0-100)
+            Match score (0-85, maximum achievable is 85 out of 100-point scale)
         """
         try:
             score = 0.0
@@ -248,6 +255,9 @@ class LabourMatchingEngine:
             if labour_desc and job_work_type:
                 similarity = token_set_ratio(labour_desc, job_work_type)
                 explanations.append(f"Description similarity: {similarity}%")
+            
+            # Date matching limitation
+            explanations.append("⚠ Date matching N/A (no labour entry timestamp)")
             
             return ", ".join(explanations) + f" (Score: {score})"
         except Exception as e:

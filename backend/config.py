@@ -56,10 +56,11 @@ LABOUR_MATCHING_WEIGHTS = {
 }
 
 # Labour matching confidence thresholds
-# Note: Thresholds remain at standard levels (90/70) now that weights sum to 100
+# Adjusted because labour_entries table has no date/timestamp field,
+# making date_proximity weight (15 points) unreachable, reducing max achievable score to 85
 LABOUR_MATCHING_THRESHOLDS = {
-    'high': 90,
-    'medium': 70
+    'high': 80,
+    'medium': 60
 }
 
 # Labour candidate filtering configuration

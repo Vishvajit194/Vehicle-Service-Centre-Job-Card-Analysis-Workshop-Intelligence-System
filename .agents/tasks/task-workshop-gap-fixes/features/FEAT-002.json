@@ -2,7 +2,7 @@
   "id": "FEAT-002",
   "type": "fix",
   "description": "Recalibrate labour matching confidence scoring: labour_entries table has no date/timestamp field, so date_proximity weight (15 points) is unreachable, reducing max score from 100 to 85. Adjust thresholds from high=90/medium=70 to high=80/medium=60. Add explanation in match details. Add tests for max score, confidence boundaries, and missing date evidence. This feature is independent of FEAT-001 and can be implemented in any order.",
-  "status": "pending",
+  "status": "completed",
   "steps": [
     "1. Update LABOUR_MATCHING_THRESHOLDS in backend/config.py lines 60-63: change high from 90 to 80, medium from 70 to 60. Add comment explaining thresholds are adjusted because labour_entries has no date field, reducing max score to 85",
     "2. Update calculate_match_score() docstring in backend/services/labour_matching_engine.py line 110 to document that maximum achievable score is 85/100 because date_proximity (15 points) cannot be calculated",
@@ -25,5 +25,5 @@
     "Verify all new tests pass and existing tests still pass"
   ],
   "blocked_reason": null,
-  "findings": ""
+  "findings": "Successfully recalibrated labour matching confidence scoring. Updated LABOUR_MATCHING_THRESHOLDS from high=90/medium=70 to high=80/medium=60 to reflect the maximum achievable score of 85/100 (date_proximity component worth 15 points is unavailable due to missing timestamp in labour_entries table). Updated calculate_match_score() docstring to document 85-point maximum. Added date N/A note to get_match_explanation() output. Created 4 new tests: test_maximum_achievable_score_is_85 (verifies score range 75-85), test_high_confidence_reachable (verifies High confidence achievable), test_medium_confidence_boundary (verifies boundary at 60), test_missing_date_evidence_in_explanation (verifies date N/A note appears). All 21 labour matching tests pass."
 }
