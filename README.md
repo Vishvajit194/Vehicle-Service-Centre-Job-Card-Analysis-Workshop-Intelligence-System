@@ -234,7 +234,7 @@ Copy `.env.example` to `.env` and customize as needed:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DATABASE_PATH` | `database/vehicle_service_centre_analytics.db` | Path to SQLite database (relative to project root or absolute path) |
+| `DATABASE_PATH` | `vehicle_service_centre_analytics.db` | Path to SQLite database file name (placed in database/ directory) or absolute path |
 | `APP_TITLE` | `Workshop Intelligence System` | Browser tab title |
 | `APP_ICON` | `🔧` | Browser tab emoji icon |
 | `OPERATING_HOURS_PER_DAY` | `8` | Workshop operating hours per day (used in bay utilization calculations) |
@@ -247,9 +247,11 @@ Copy `.env.example` to `.env` and customize as needed:
 ### Database Path Configuration
 
 The `DATABASE_PATH` can be:
-- **Relative path**: `database/vehicle_service_centre_analytics.db` (default location)
+- **File name only** (default): `vehicle_service_centre_analytics.db` → resolves to `database/vehicle_service_centre_analytics.db`
 - **Absolute path**: `C:\Data\workshop.db` or `/home/user/data/workshop.db`
-- **Subdirectory**: `data/workshop.db`
+- **Subdirectory with file**: `custom/workshop.db` → resolves to `database/custom/workshop.db`
+
+The system automatically prepends `database/` directory for relative paths, and uses absolute paths directly.
 
 ## Database Persistence
 

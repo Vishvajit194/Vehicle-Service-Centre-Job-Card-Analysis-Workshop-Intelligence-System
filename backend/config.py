@@ -17,7 +17,15 @@ PROJECT_ROOT = Path(__file__).parent.parent
 
 # Database Configuration
 DATABASE_PATH = os.getenv('DATABASE_PATH', 'vehicle_service_centre_analytics.db')
-DATABASE_FULL_PATH = PROJECT_ROOT / 'database' / DATABASE_PATH
+
+# Handle both relative and absolute paths
+_db_path = Path(DATABASE_PATH)
+if _db_path.is_absolute():
+    # Use absolute path directly
+    DATABASE_FULL_PATH = _db_path
+else:
+    # Relative path: resolve from PROJECT_ROOT/database/
+    DATABASE_FULL_PATH = PROJECT_ROOT / 'database' / DATABASE_PATH
 
 # Application Configuration
 APP_TITLE = os.getenv('APP_TITLE', 'Workshop Intelligence System')

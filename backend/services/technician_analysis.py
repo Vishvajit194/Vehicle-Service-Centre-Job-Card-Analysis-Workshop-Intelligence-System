@@ -69,16 +69,36 @@ class TechnicianAnalysisService:
                 ])
             
             # Calculate productivity metrics per technician
-            tech_stats = repair_orders.groupby(['mechanic_id', 'mechanic_name']).apply(
-                lambda group: pd.Series({
-                    'total_jobs': len(group),
-                    'completed_jobs': len(group[group['closed_on'].notna()]),
-                    'avg_turnaround_days': (
-                        (group[group['closed_on'].notna()]['closed_on'] - 
-                         group[group['closed_on'].notna()]['opened_on']).dt.total_seconds() / 86400
-                    ).mean() if len(group[group['closed_on'].notna()]) > 0 else 0
-                })
-            ).reset_index()
+            # Use separate aggregations instead of apply() to avoid deprecation warnings
+            
+            # Group by technician
+            grouped = repair_orders.groupby(['mechanic_id', 'mechanic_name'])
+            
+            # Calculate total jobs
+            total_jobs = grouped.size().reset_index(name='total_jobs')
+            
+            # Calculate completed jobs (where closed_on is not null)
+            completed_jobs = repair_orders[repair_orders['closed_on'].notna()].groupby(
+                ['mechanic_id', 'mechanic_name']
+            ).size().reset_index(name='completed_jobs')
+            
+            # Calculate average turnaround for completed jobs
+            completed_orders = repair_orders[repair_orders['closed_on'].notna()].copy()
+            completed_orders['turnaround_days'] = (
+                completed_orders['closed_on'] - completed_orders['opened_on']
+            ).dt.total_seconds() / 86400
+            
+            avg_turnaround = completed_orders.groupby(
+                ['mechanic_id', 'mechanic_name']
+            )['turnaround_days'].mean().reset_index(name='avg_turnaround_days')
+            
+            # Merge all metrics
+            tech_stats = total_jobs.merge(completed_jobs, on=['mechanic_id', 'mechanic_name'], how='left')
+            tech_stats = tech_stats.merge(avg_turnaround, on=['mechanic_id', 'mechanic_name'], how='left')
+            
+            # Fill NaN values for technicians with no completed jobs
+            tech_stats['completed_jobs'] = tech_stats['completed_jobs'].fillna(0).astype(int)
+            tech_stats['avg_turnaround_days'] = tech_stats['avg_turnaround_days'].fillna(0)
             
             # Get labour entries and calculate efficiency metrics
             labour_entries = self.db.get_labour_entries()
@@ -128,7 +148,7 @@ class TechnicianAnalysisService:
                 
                 # Calculate average rating per technician
                 ratings = feedback_with_mechanic.groupby('mechanic_id')['rating'].mean().reset_index()
-                ratings.rename(columns={'rating': 'avg_rating'}, inplace=True)
+                ratings = ratings.rename(columns={'rating': 'avg_rating'})
                 
                 # Merge ratings with tech stats
                 tech_stats = tech_stats.merge(ratings, on='mechanic_id', how='left')
