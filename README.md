@@ -12,6 +12,57 @@ The Workshop Intelligence System addresses critical operational challenges faced
 - **Customer Insights**: Analyzes feedback ratings and sentiment to track service quality
 - **Comprehensive Reporting**: Generates executive summaries and detailed operational reports
 
+## For Student Jury Presentation
+
+This project demonstrates core BTech CSE concepts suitable for jury evaluation:
+
+### Key Algorithms
+1. **Parts Matching Engine** (`backend/services/matching_engine.py`)
+   - Multi-factor weighted scoring (vehicle 40% + date 25% + technician 15% + part relevance 20%)
+   - Fuzzy string matching for semantic similarity (using RapidFuzz library)
+   - Confidence classification based on combined scores
+   - **Line-by-line walkthrough**: Scoring factors are individually commented with examples
+
+2. **Labour Matching Engine** (`backend/services/labour_matching_engine.py`)
+   - Handles schema constraint: labour_entries table lacks date/timestamp columns
+   - Adapts algorithm to 85-point maximum (vs 100 for parts) due to missing temporal evidence
+   - Similar multi-factor scoring with recalibrated thresholds
+   - **Line-by-line walkthrough**: Schema workaround clearly documented in comments
+
+3. **Repeat Repair Detection** (`backend/services/repeat_repair.py`)
+   - Pattern recognition algorithm: consecutive repair pair analysis
+   - Time-window based classification (default 30 days)
+   - Fuzzy similarity matching for work type classification (Same/Related/Different)
+   - Validation against 12 ground-truth test cases
+
+4. **Statistical Analysis** (Bay Utilization, Technician Productivity, Turnaround)
+   - Utilization % = (Occupied Hours / Available Hours) × 100
+   - Labour Efficiency % = (Standard Hours / Actual Hours) × 100
+   - Mean/Median turnaround with aggregation by category
+
+### Architecture
+- **3-tier design**: SQLite (data) → Python services (business logic) → Streamlit (UI)
+- **Service layer**: 8 independent analysis services, each handling one domain concern
+- **Database layer**: Reusable query functions returning pandas DataFrames
+- **Testing**: 100 passing tests covering all core algorithms
+
+### Schema Constraint Handling
+- Labour entries lack date column (documented limitation)
+- System adapts by using 90-day recency filter instead of date proximity scoring
+- Shows problem-solving: how to work within constraints of real-world imperfect data
+
+### Questions You May Be Asked
+- **"How does the matching engine work?"** → See `calculate_match_score()` method with detailed scoring comments
+- **"What if data is incomplete?"** → Edge case handling with safe defaults shown in code
+- **"Why are matching engines separate?"** → Schema constraint handling requires different logic
+- **"How does the system handle concurrent updates?"** → SQLAlchemy transaction management with rollback
+- **"Why fuzzy matching?"** → Part names may not exactly match work types; example: "Oil Filter" vs "Scheduled Service"
+
+**Start Here for Explanation**: 
+1. Read the high-level docstrings at the top of each service file
+2. Review the inline comments explaining scoring factors and algorithms
+3. Walk through test cases to see expected behavior
+
 ## Features
 
 ### 1. Dashboard
