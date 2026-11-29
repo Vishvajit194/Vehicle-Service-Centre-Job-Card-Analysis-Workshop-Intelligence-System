@@ -253,6 +253,8 @@ The `DATABASE_PATH` can be:
 
 The system automatically prepends `database/` directory for relative paths, and uses absolute paths directly.
 
+**Important**: When using absolute paths, ensure the parent directory exists before running the application. The application auto-creates the `database/` directory for relative paths but does not create directories outside the project root.
+
 ## Database Persistence
 
 ### Match Decision Persistence
