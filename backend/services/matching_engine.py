@@ -85,12 +85,17 @@ class MatchingEngine:
         """
         Calculate match score between parts issue and job card.
         
+        Note: Maximum score is 100 when all matching attributes are present.
+        If part_name is missing, the part_relevance component (20 points) will be 0,
+        reducing the maximum achievable score to 80. This may cause high-quality matches
+        to be classified as Medium confidence instead of High.
+        
         Args:
             parts_issue: Series containing parts issue data
             job_card: Series containing repair order data
         
         Returns:
-            Match score (0-100)
+            Match score (0-100, or 0-80 if part_name unavailable)
         """
         try:
             score = 0.0

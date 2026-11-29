@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 import pandas as pd
 from typing import Optional, Dict, Any
 from backend.database.queries import DatabaseQueries
+from backend import config
 
 
 class DashboardService:
@@ -117,9 +118,13 @@ class DashboardService:
             # Get number of bays
             num_bays = len(self.db.get_bays())
             
-            # Calculate available hours (8 hours/day, 5 days/week)
-            weeks = total_days / 7
-            available_hours = weeks * 5 * 8 * num_bays
+            # Calculate available hours using config values
+            available_hours = (
+                (total_days / 7) * 
+                config.OPERATING_DAYS_PER_WEEK * 
+                config.OPERATING_HOURS_PER_DAY * 
+                num_bays
+            )
             
             bay_utilization = (total_occupied_hours / available_hours * 100) if available_hours > 0 else 0
         else:

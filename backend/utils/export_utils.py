@@ -167,11 +167,7 @@ def generate_parts_reconciliation_report(
         else:
             details_df = pd.DataFrame()
         
-        # Combine summary and details
-        # Add blank row separator
-        separator = pd.DataFrame([[''] * len(summary_df.columns)], columns=summary_df.columns)
-        
-        # For export, we'll return both parts
+        # Return both summary and details dataframes as tuple
         return summary_df, details_df
         
     except Exception as e:
@@ -253,29 +249,4 @@ def generate_labour_reconciliation_report(
     except Exception as e:
         logger.error(f"Failed to generate labour reconciliation report: {e}")
         return pd.DataFrame(), pd.DataFrame()
-        format: Export format ('csv' or 'excel')
-    
-    Returns:
-        Bytes ready for download, or None on failure
-    """
-    try:
-        if format.lower() == 'csv':
-            # Return UTF-8 encoded CSV bytes
-            csv_string = df.to_csv(index=False, encoding='utf-8')
-            return csv_string.encode('utf-8')
-        
-        elif format.lower() == 'excel':
-            # Return xlsx bytes via BytesIO buffer
-            buffer = BytesIO()
-            with pd.ExcelWriter(buffer, engine='openpyxl') as writer:
-                df.to_excel(writer, index=False, sheet_name='Sheet1')
-            buffer.seek(0)
-            return buffer.getvalue()
-        
-        else:
-            logger.error(f"Unsupported format: {format}")
-            return None
-    
-    except Exception as e:
-        logger.error(f"Failed to create download link for {filename}: {e}")
         return None

@@ -109,12 +109,20 @@ class LabourMatchingEngine:
                 if labour_entry['technician_id'] == job_card['mechanic_id']:
                     score += weights['technician_match']
             
-            # 2. Operation code match (25 points)
+            # 2. Operation code match (30 points) - using fuzzy matching
             labour_op_code = str(labour_entry.get('operation_code', '')).strip().upper()
-            # Job cards don't have operation codes directly, so we check if mentioned in work_type
+            # Job cards don't have operation codes directly, so we use fuzzy match against work_type
             work_type = str(job_card.get('work_type', '')).upper()
-            if labour_op_code and labour_op_code in work_type:
-                score += weights['operation_code_match']
+            if labour_op_code and work_type:
+                # Check substring match (exact)
+                if labour_op_code in work_type:
+                    score += weights['operation_code_match']
+                else:
+                    # Try fuzzy match for similar operation codes
+                    fuzzy_score = ratio(labour_op_code, work_type)
+                    if fuzzy_score >= 70:
+                        # Award partial points for similar but not exact match
+                        score += weights['operation_code_match'] * (fuzzy_score / 100)
             
             # 3. Service type match (20 points)
             labour_service = str(labour_entry.get('service_type', '')).strip().lower()
@@ -126,12 +134,7 @@ class LabourMatchingEngine:
                 elif ratio(labour_service, job_work_type) >= 70:
                     score += weights['service_type_match'] * 0.5
             
-            # 4. Date proximity (15 points)
-            # Note: labour_entries doesn't have entry_date, so we skip date scoring
-            # This weight will be redistributed among other factors in practice
-            # For now, we assign 0 points for date proximity
-            
-            # 5. Description similarity (15 points)
+            # 4. Description similarity (20 points)
             labour_desc = str(labour_entry.get('operation_description', ''))
             job_work_type = str(job_card.get('work_type', ''))
             
@@ -208,10 +211,6 @@ class LabourMatchingEngine:
                         explanations.append(f"⚠ Service type similar ({similarity}%)")
                     else:
                         explanations.append("✗ Different service type")
-            
-            # Date proximity
-            # Note: labour_entries doesn't have entry_date column, so we can't calculate date proximity
-            explanations.append("⚠ Date proximity: N/A (no entry date in schema)")
             
             # Description similarity
             labour_desc = str(labour_entry.get('operation_description', ''))

@@ -45,19 +45,19 @@ class TestLabourMatching:
             'closed_on': pd.Timestamp('2024-01-16')
         })
     
-    def test_technician_match_awards_25_points(self, labour_engine, sample_labour_entry, sample_job_card):
-        """Test that exact technician match awards 25 points."""
+    def test_technician_match_awards_30_points(self, labour_engine, sample_labour_entry, sample_job_card):
+        """Test that exact technician match awards 30 points."""
         score = labour_engine.calculate_match_score(sample_labour_entry, sample_job_card)
-        # Technician match = 25 points minimum
-        assert score >= 25.0
+        # Technician match = 30 points minimum
+        assert score >= 30.0
     
     def test_technician_no_match_zero_points(self, labour_engine, sample_labour_entry, sample_job_card):
         """Test that different technician awards 0 points for technician component."""
         sample_job_card['mechanic_id'] = 99  # Different technician
         score = labour_engine.calculate_match_score(sample_labour_entry, sample_job_card)
         # Without technician match, score should be less than with it
-        # Service type still matches, so score > 0 but < 25
-        assert score < 25.0 or score >= 20.0  # Could still get service type points
+        # Service type still matches, so score > 0 but < 30
+        assert score < 30.0 or score >= 20.0  # Could still get service type points
     
     def test_service_type_exact_match(self, labour_engine, sample_labour_entry, sample_job_card):
         """Test that exact service type match awards 20 points."""
@@ -70,8 +70,8 @@ class TestLabourMatching:
         """Test operation code matching."""
         sample_job_card['work_type'] = 'BRKPAD repair'  # Contains operation code
         score = labour_engine.calculate_match_score(sample_labour_entry, sample_job_card)
-        # Should award operation code points (25)
-        assert score >= 25.0
+        # Should award operation code points (30)
+        assert score >= 30.0
     
     def test_description_similarity_fuzzy(self, labour_engine, sample_labour_entry, sample_job_card):
         """Test fuzzy description matching using RapidFuzz."""

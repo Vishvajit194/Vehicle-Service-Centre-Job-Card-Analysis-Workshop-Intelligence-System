@@ -42,15 +42,17 @@ CONFIDENCE_THRESHOLDS = {
 }
 
 # Labour Matching Engine Configuration
+# Note: labour_entries table lacks entry_date column, so date_proximity is not applicable
+# Weights redistributed across remaining factors to total 100
 LABOUR_MATCHING_WEIGHTS = {
-    'technician_match': 25,
-    'operation_code_match': 25,
+    'technician_match': 30,
+    'operation_code_match': 30,
     'service_type_match': 20,
-    'date_proximity': 15,
-    'description_similarity': 15
+    'description_similarity': 20
 }
 
-# Labour matching confidence thresholds (same as parts)
+# Labour matching confidence thresholds
+# Note: Thresholds remain at standard levels (90/70) now that weights sum to 100
 LABOUR_MATCHING_THRESHOLDS = {
     'high': 90,
     'medium': 70
