@@ -26,3 +26,6 @@ pytest-cov==4.1.0
 
 # Environment Variables
 python-dotenv==1.0.1
+
+numpy==1.26.4
+pyarrow==15.0.2
