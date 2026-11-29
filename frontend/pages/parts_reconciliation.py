@@ -3,6 +3,7 @@ Parts Reconciliation page - matches unlinked parts issues to job cards.
 """
 
 import streamlit as st
+import pandas as pd
 from backend.services.matching_engine import MatchingEngine
 
 def render():
@@ -73,7 +74,12 @@ def render():
                         
                         with col1:
                             st.write(f"**Issue ID:** {issue['issue_id']}")
-                            st.write(f"**Part:** {issue['part_name']}")
+                            part_name = issue.get('part_name', 'N/A')
+                            if pd.notna(part_name) and str(part_name).strip():
+                                st.write(f"**Part:** {part_name}")
+                            else:
+                                st.write(f"**Part:** N/A")
+                                st.caption("⚠️ Limited data - part name unavailable")
                             st.write(f"**Quantity:** {issue['quantity']}")
                             st.write(f"**Unit Price:** ₹{issue.get('unit_price', 0):,.2f}")
                         
@@ -143,6 +149,10 @@ def render():
                                                     st.rerun()
                                                 else:
                                                     st.error(f"❌ {message}")
+                                                    # Add refresh button if concurrent modification detected
+                                                    if "refresh" in message.lower():
+                                                        if st.button("🔄 Refresh Page", key=f"refresh_accept_{issue['issue_id']}_{candidate.get('id', 0)}"):
+                                                            st.rerun()
                                             except Exception as e:
                                                 st.error(f"❌ Error saving decision: {e}")
                                     
@@ -160,6 +170,10 @@ def render():
                                                     st.rerun()
                                                 else:
                                                     st.error(f"❌ {message}")
+                                                    # Add refresh button if concurrent modification detected
+                                                    if "refresh" in message.lower():
+                                                        if st.button("🔄 Refresh Page", key=f"refresh_reject_{issue['issue_id']}_{candidate.get('id', 0)}"):
+                                                            st.rerun()
                                             except Exception as e:
                                                 st.error(f"❌ Error saving decision: {e}")
                 

@@ -16,6 +16,7 @@ import logging
 from typing import Optional
 from backend import config
 from backend.database.queries import DatabaseQueries
+from backend.utils.calculations import calculate_labour_efficiency
 
 logger = logging.getLogger(__name__)
 
@@ -68,11 +69,10 @@ class TechnicianAnalysisService:
                     'standard_hours': 'sum'
                 }).reset_index()
                 
-                # Calculate efficiency percentage
-                labour_stats['labour_efficiency_pct'] = (
-                    (labour_stats['standard_hours'] / labour_stats['hours_worked'] * 100)
-                    .where(labour_stats['hours_worked'] > 0, 0)
-                    .round(2)
+                # Calculate efficiency percentage using shared function
+                labour_stats['labour_efficiency_pct'] = labour_stats.apply(
+                    lambda row: calculate_labour_efficiency(row['standard_hours'], row['hours_worked']),
+                    axis=1
                 )
                 
                 labour_stats.rename(columns={

@@ -281,7 +281,7 @@ class MatchingEngine:
             
             if result.rowcount == 0:
                 session.rollback()
-                return False, f"Failed to update parts issue #{issue_id} - may have been modified by another user"
+                return False, "This entry was just linked by another user or in another session. Please refresh the page to see the current status."
             
             # 4. Commit transaction
             session.commit()

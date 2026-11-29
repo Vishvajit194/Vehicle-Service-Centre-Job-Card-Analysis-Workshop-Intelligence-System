@@ -3,3 +3,15 @@
 {"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T09:16:59.860593"}
 {"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T09:17:13.355614"}
 {"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T09:17:13.360498"}
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T09:34:09.059009"}
+{"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T09:34:09.109147"}
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T09:34:19.175698"}
+{"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T09:34:19.184047"}
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T09:49:04.306962"}
+{"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T09:49:04.324428"}
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T09:49:53.031746"}
+{"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T09:49:53.039992"}
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T10:16:58.594578"}
+{"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T10:16:58.609327"}
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T10:17:09.726053"}
+{"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T10:17:09.740684"}

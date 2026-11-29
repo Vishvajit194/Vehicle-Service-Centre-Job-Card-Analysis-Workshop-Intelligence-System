@@ -5,6 +5,15 @@ Main Streamlit application entry point for Workshop Intelligence System.
 import streamlit as st
 from backend import config
 
+# Validate configuration before proceeding
+# This catches config errors early and displays them in the Streamlit UI
+try:
+    config.validate_config()
+except (ValueError, FileNotFoundError) as e:
+    st.error(f"⚠️ Configuration Error: {e}")
+    st.info("Please check your configuration files and database setup.")
+    st.stop()
+
 st.set_page_config(
     page_title=config.APP_TITLE,
     page_icon=config.APP_ICON,

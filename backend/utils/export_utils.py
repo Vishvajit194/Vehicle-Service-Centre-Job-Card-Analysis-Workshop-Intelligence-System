@@ -249,4 +249,3 @@ def generate_labour_reconciliation_report(
     except Exception as e:
         logger.error(f"Failed to generate labour reconciliation report: {e}")
         return pd.DataFrame(), pd.DataFrame()
-        return None

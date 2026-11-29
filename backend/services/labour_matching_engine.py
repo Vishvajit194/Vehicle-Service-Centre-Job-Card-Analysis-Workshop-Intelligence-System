@@ -56,19 +56,17 @@ class LabourMatchingEngine:
         """
         Find candidate job cards for a labour entry.
         
-        LIMITATION: Cannot apply date-based filtering because labour_entries table 
-        has no date/timestamp columns. This means candidates span the technician's 
-        entire job history, potentially including months-old repair orders.
+        LIMITATION: Cannot apply date-based filtering on labour_entries themselves 
+        because labour_entries table has no date/timestamp columns.
         
-        Unlike parts reconciliation (which filters to ±7 days via parts_issues.issue_date),
-        labour matching must rely solely on technician ID filtering, which may produce
-        large candidate pools and reduce match precision.
+        MITIGATION: Filter repair_orders to recent jobs within LABOUR_MATCHING_DATE_WINDOW_DAYS
+        (default 90 days) based on opened_on date to limit candidate pool size and improve relevance.
         
         Args:
             labour_entry: Series containing labour entry data
         
         Returns:
-            DataFrame of candidate repair orders (filtered by technician only)
+            DataFrame of candidate repair orders (filtered by technician and date window)
         """
         try:
             # Get all repair orders
@@ -78,12 +76,30 @@ class LabourMatchingEngine:
                 return pd.DataFrame()
             
             # Filter by technician if available
-            # This is the ONLY filtering we can do since labour_entries has no date field
             technician_id = labour_entry.get('technician_id')
             if pd.notna(technician_id):
                 candidates = all_orders[all_orders['mechanic_id'] == technician_id].copy()
             else:
                 candidates = all_orders.copy()
+            
+            # Apply date window filter to limit candidate pool
+            # Use most recent jobs within configured window
+            if not candidates.empty and 'opened_on' in candidates.columns:
+                # Convert opened_on to datetime if needed
+                if not pd.api.types.is_datetime64_any_dtype(candidates['opened_on']):
+                    candidates['opened_on'] = pd.to_datetime(candidates['opened_on'])
+                
+                # Calculate cutoff date (window days before most recent job)
+                max_date = candidates['opened_on'].max()
+                cutoff_date = max_date - pd.Timedelta(days=config.LABOUR_MATCHING_DATE_WINDOW_DAYS)
+                
+                # Filter to jobs within window
+                candidates = candidates[candidates['opened_on'] >= cutoff_date].copy()
+                
+                logger.debug(
+                    f"Filtered labour candidates: {len(candidates)} jobs within "
+                    f"{config.LABOUR_MATCHING_DATE_WINDOW_DAYS} days (from {cutoff_date.date()} to {max_date.date()})"
+                )
             
             return candidates
         except Exception as e:
@@ -288,7 +304,7 @@ class LabourMatchingEngine:
             
             if result.rowcount == 0:
                 session.rollback()
-                return False, f"Failed to update labour entry #{labour_id} - may have been modified by another user"
+                return False, "This entry was just linked by another user or in another session. Please refresh the page to see the current status."
             
             # 4. Commit transaction
             session.commit()

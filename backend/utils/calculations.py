@@ -171,3 +171,43 @@ def calculate_median(values: List[Optional[Union[int, float]]]) -> float:
     except (TypeError, ValueError) as e:
         logger.warning(f"Failed to calculate median: {e}")
         return 0.0
+
+
+def calculate_labour_efficiency(
+    standard_hours: Union[int, float], 
+    actual_hours: Union[int, float]
+) -> float:
+    """
+    Calculate labour efficiency percentage.
+    
+    Labour efficiency = (standard_hours / actual_hours) * 100
+    
+    Interpretation:
+    - 100%: Work completed at standard pace
+    - >100%: Work completed faster than standard (more efficient)
+    - <100%: Work took longer than standard (less efficient)
+    
+    Args:
+        standard_hours: Standard (expected) hours for the work
+        actual_hours: Actual hours worked
+    
+    Returns:
+        Efficiency percentage, or 0.0 if actual_hours is 0 or invalid
+    
+    Examples:
+        >>> calculate_labour_efficiency(8, 10)  # Took longer than standard
+        80.0
+        >>> calculate_labour_efficiency(11, 10)  # Faster than standard
+        110.0
+        >>> calculate_labour_efficiency(10, 0)  # Zero actual hours
+        0.0
+    """
+    try:
+        if actual_hours <= 0:
+            return 0.0
+        
+        efficiency = (standard_hours / actual_hours) * 100
+        return round(efficiency, 2)
+    except (TypeError, ValueError, ZeroDivisionError) as e:
+        logger.warning(f"Failed to calculate labour efficiency: {e}")
+        return 0.0

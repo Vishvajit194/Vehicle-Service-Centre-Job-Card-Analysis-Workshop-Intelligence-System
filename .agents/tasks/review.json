@@ -1,0 +1,54 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "issue": "Labour entry date gap reduces match quality",
+      "file": "backend/services/labour_matching_engine.py",
+      "details": "labour_entries table has no timestamp column, preventing date-based candidate filtering and date_proximity scoring (15 points reserved but unreachable). Max achievable score is 85/100, not 100. High-quality matches may fall into Medium confidence (70-89 range) instead of High (≥90).",
+      "suggestion": "Add created_at or entry_date column via migration, or document that labour matching confidence thresholds should be lowered (High ≥80, Medium ≥60) to account for missing temporal signal."
+    },
+    {
+      "issue": "Parts matching max score capped when part_name is NULL",
+      "file": "backend/services/matching_engine.py",
+      "details": "calculate_match_score awards 20 points for part_relevance via RapidFuzz comparison of part_name to work_type. When parts_issues.part_name is NULL, those 20 points are lost, reducing max score from 100 to 80. A perfect vehicle+date+technician match scores 80 and falls into Medium confidence (70-89) instead of High (≥90).",
+      "suggestion": "Display 'Limited confidence (part name unavailable)' badge in UI when part_name is NULL, or adjust scoring to redistribute the 20 points proportionally across other factors when part_name is missing."
+    },
+    {
+      "issue": "Labour candidate pool unbounded",
+      "file": "backend/services/labour_matching_engine.py",
+      "details": "find_candidate_job_cards filters only by technician_id. If a technician has 500 repair orders over 2 years, all 500 become candidates. This creates large candidate sets for every unlinked labour entry, slowing the matching loop and producing many low-relevance suggestions.",
+      "suggestion": "Limit candidates to most recent N repair orders (e.g., last 50 jobs per technician) or add a heuristic filter on job status (open/recently closed only)."
+    },
+    {
+      "issue": "Concurrent accept race not fully prevented",
+      "file": "backend/services/matching_engine.py, backend/services/labour_matching_engine.py",
+      "details": "update_parts_issue_link and update_labour_entry_link use WHERE ... AND repair_order_id IS NULL to prevent double-assignment. If rowcount=0, the methods return failure. However, the validation checks run before the UPDATE, creating a TOCTOU window. The error message says 'may have been modified by another user' without explaining what to do next.",
+      "suggestion": "Return a specific error code or message variant for detected concurrent modification: 'This entry was just linked by another user. Refresh the page to see updated results.'"
+    },
+    {
+      "issue": "Export function return inconsistency",
+      "file": "backend/utils/export_utils.py",
+      "details": "generate_labour_reconciliation_report has unreachable return None at line 263 after the except block already returns (pd.DataFrame(), pd.DataFrame()). This dead code suggests copy-paste error.",
+      "suggestion": "Remove the orphaned return None."
+    },
+    {
+      "issue": "Config weight validation happens at module load",
+      "file": "backend/config.py",
+      "details": "config.py calls validate_config() at module load time. If LABOUR_MATCHING_WEIGHTS are manually edited to sum to 99 or 101, the validation raises ValueError during import, breaking every tool that imports backend.config. The try-except catches FileNotFoundError but not ValueError.",
+      "suggestion": "Move validation into an explicit initialization function called by app.py, or catch ValueError in the module-level try-except and log a warning instead of crashing."
+    },
+    {
+      "issue": "Efficiency calculation duplicated",
+      "file": "backend/services/technician_analysis.py, backend/services/dashboard_service.py, backend/tests/test_labour_matching.py",
+      "details": "Labour efficiency formula (standard_hours / actual_hours * 100 with zero guard) appears in three places. If the formula changes, all three need updates.",
+      "suggestion": "Extract to backend/utils/calculations.py as calculate_labour_efficiency(standard, actual) -> float and import everywhere."
+    },
+    {
+      "issue": "Test mocks don't verify SQL text",
+      "file": "backend/tests/test_parts_persistence.py, backend/tests/test_labour_matching.py",
+      "details": "Tests mock session.execute() to return fake results, but they don't verify that the UPDATE statement includes the critical AND repair_order_id IS NULL clause. If that clause were accidentally removed from the code, the tests would still pass because the mock doesn't inspect the SQL.",
+      "suggestion": "Use a spy or assertion on execute call arguments to verify the SQL text contains the expected WHERE conditions, or use an in-memory SQLite database for all tests (integration-test pattern) to validate actual query behavior."
+    }
+  ],
+  "reviewDoc": "e:\\Vehicle Service Centre Job-Card Analysis & Workshop Intelligence System\\.agents\\tasks\\code-review.md"
+}

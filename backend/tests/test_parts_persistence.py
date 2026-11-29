@@ -52,6 +52,16 @@ class TestPartsPersistence:
         assert success is True
         assert "linked" in message.lower()
         mock_session.commit.assert_called_once()
+        
+        # Verify the UPDATE statement includes the critical WHERE clause
+        assert mock_session.execute.call_count == 3
+        update_call = mock_session.execute.call_args_list[2]
+        sql_text = str(update_call[0][0]).lower()
+        assert "update parts_issues" in sql_text
+        assert "set repair_order_id" in sql_text
+        assert "where" in sql_text
+        assert "issue_id" in sql_text
+        assert "repair_order_id is null" in sql_text or "repair_order_id = null" in sql_text
     
     @patch('backend.services.matching_engine.get_session')
     def test_reject_does_not_update_database(self, mock_get_session, matching_engine):
@@ -193,7 +203,7 @@ class TestPartsPersistence:
         
         # Assert
         assert success is False
-        assert "failed" in message.lower() or "modified" in message.lower() or "may have been" in message.lower()
+        assert "linked by another user" in message.lower() or "refresh" in message.lower()
         mock_session.rollback.assert_called_once()
 
 

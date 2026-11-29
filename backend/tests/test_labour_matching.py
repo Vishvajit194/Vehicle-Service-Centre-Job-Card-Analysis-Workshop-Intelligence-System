@@ -10,6 +10,7 @@ import pytest
 import pandas as pd
 from unittest.mock import Mock, patch
 from backend.services.labour_matching_engine import LabourMatchingEngine
+from backend.utils.calculations import calculate_labour_efficiency
 
 
 class TestLabourMatching:
@@ -130,6 +131,16 @@ class TestLabourMatching:
         assert success is True
         assert "linked" in message.lower()
         mock_session.commit.assert_called_once()
+        
+        # Verify the UPDATE statement includes the critical WHERE clause
+        assert mock_session.execute.call_count == 3
+        update_call = mock_session.execute.call_args_list[2]
+        sql_text = str(update_call[0][0]).lower()
+        assert "update labour_entries" in sql_text
+        assert "set repair_order_id" in sql_text
+        assert "where" in sql_text
+        assert "entry_id" in sql_text
+        assert "repair_order_id is null" in sql_text or "repair_order_id = null" in sql_text
     
     @patch('backend.services.labour_matching_engine.get_session')
     def test_reject_does_not_update_labour_database(self, mock_get_session, labour_engine):
@@ -164,13 +175,13 @@ class TestLabourMatching:
         assert efficiency.iloc[0] == 0
     
     def test_labour_efficiency_calculation(self):
-        """Test labour efficiency percentage calculation."""
+        """Test labour efficiency percentage calculation using shared function."""
         # Test case: standard_hours = 8, actual_hours = 10
         # Efficiency = (8 / 10) * 100 = 80%
         standard_hours = 8.0
         actual_hours = 10.0
         
-        efficiency = (standard_hours / actual_hours * 100) if actual_hours > 0 else 0
+        efficiency = calculate_labour_efficiency(standard_hours, actual_hours)
         
         assert efficiency == 80.0
         
@@ -178,7 +189,7 @@ class TestLabourMatching:
         standard_hours = 11.0
         actual_hours = 10.0
         
-        efficiency = (standard_hours / actual_hours * 100) if actual_hours > 0 else 0
+        efficiency = calculate_labour_efficiency(standard_hours, actual_hours)
         
         assert efficiency >= 109.9 and efficiency <= 110.1  # Allow for floating point precision
     

@@ -15,6 +15,7 @@ import pandas as pd
 from typing import Optional, Dict, Any
 from backend.database.queries import DatabaseQueries
 from backend import config
+from backend.utils.calculations import calculate_labour_efficiency
 
 
 class DashboardService:
@@ -68,13 +69,11 @@ class DashboardService:
         total_labour_entries = len(all_labour_entries)
         unlinked_labour_entries = len(unlinked_labour)
         
-        # Calculate labour efficiency
+        # Calculate labour efficiency using shared function
         if not all_labour_entries.empty and 'hours_worked' in all_labour_entries.columns:
             total_actual_hours = all_labour_entries['hours_worked'].sum()
             total_standard_hours = all_labour_entries['standard_hours'].sum()
-            avg_labour_efficiency_pct = (
-                (total_standard_hours / total_actual_hours * 100) if total_actual_hours > 0 else 0
-            )
+            avg_labour_efficiency_pct = calculate_labour_efficiency(total_standard_hours, total_actual_hours)
         else:
             avg_labour_efficiency_pct = 0
         

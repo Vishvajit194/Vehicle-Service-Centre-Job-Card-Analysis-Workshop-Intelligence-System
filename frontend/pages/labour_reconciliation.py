@@ -9,6 +9,13 @@ def render():
     """Main render function for the labour reconciliation page."""
     st.title("🔧 Labour Reconciliation")
     
+    # Add warning about labour entry date limitation (Finding 1)
+    st.warning(
+        "⚠️ **Note:** Labour entries lack timestamps, limiting matching accuracy. "
+        "Confidence scores may be lower than parts reconciliation. "
+        "Consider manual review for critical assignments."
+    )
+    
     # Initialize matching engine (cache it for performance)
     if 'labour_matching_engine' not in st.session_state:
         st.session_state.labour_matching_engine = LabourMatchingEngine()
@@ -147,6 +154,10 @@ def render():
                                                     st.rerun()
                                                 else:
                                                     st.error(f"❌ {message}")
+                                                    # Add refresh button if concurrent modification detected
+                                                    if "refresh" in message.lower():
+                                                        if st.button("🔄 Refresh Page", key=f"refresh_labour_accept_{entry.get('entry_id', idx)}_{candidate.get('id', cidx)}"):
+                                                            st.rerun()
                                             except Exception as e:
                                                 st.error(f"❌ Error saving decision: {e}")
                                     
@@ -164,6 +175,10 @@ def render():
                                                     st.rerun()
                                                 else:
                                                     st.error(f"❌ {message}")
+                                                    # Add refresh button if concurrent modification detected
+                                                    if "refresh" in message.lower():
+                                                        if st.button("🔄 Refresh Page", key=f"refresh_labour_reject_{entry.get('entry_id', idx)}_{candidate.get('id', cidx)}"):
+                                                            st.rerun()
                                             except Exception as e:
                                                 st.error(f"❌ Error saving decision: {e}")
                 

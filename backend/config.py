@@ -62,6 +62,11 @@ LABOUR_MATCHING_THRESHOLDS = {
     'medium': 70
 }
 
+# Labour candidate filtering configuration
+# Limits candidate pool to jobs within a date window to improve performance
+# Since labour_entries lack timestamps, we filter repair_orders by their opened_on date
+LABOUR_MATCHING_DATE_WINDOW_DAYS = int(os.getenv('LABOUR_MATCHING_DATE_WINDOW_DAYS', 90))
+
 # Repeat Repair Detection
 REPEAT_REPAIR_WINDOW_DAYS = int(os.getenv('REPEAT_REPAIR_WINDOW_DAYS', 30))
 
@@ -115,6 +120,9 @@ def validate_config():
     if REPEAT_REPAIR_WINDOW_DAYS <= 0:
         raise ValueError("REPEAT_REPAIR_WINDOW_DAYS must be positive")
     
+    if LABOUR_MATCHING_DATE_WINDOW_DAYS <= 0:
+        raise ValueError("LABOUR_MATCHING_DATE_WINDOW_DAYS must be positive")
+    
     # Validate matching weights sum to 100
     total_weight = sum(MATCHING_WEIGHTS.values())
     if total_weight != 100:
@@ -125,12 +133,8 @@ def validate_config():
     if total_labour_weight != 100:
         raise ValueError(f"LABOUR_MATCHING_WEIGHTS must sum to 100, currently sums to {total_labour_weight}")
 
-# Validate configuration at module load
-try:
-    validate_config()
-except FileNotFoundError:
-    # Database may not exist yet during initial setup - allow import to succeed
-    pass
+# Note: Configuration validation moved to app.py to allow graceful error handling in Streamlit UI
+# validate_config() should be called explicitly after imports in app.py
 
 if __name__ == '__main__':
     # Test configuration when run directly
