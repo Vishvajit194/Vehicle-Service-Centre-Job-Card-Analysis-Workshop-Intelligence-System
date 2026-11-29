@@ -11,8 +11,14 @@ from backend.services.turnaround_analysis import TurnaroundAnalysisService
 from backend.services.feedback_analysis import FeedbackAnalysisService
 from backend.services.technician_analysis import TechnicianAnalysisService
 from backend.services.matching_engine import MatchingEngine
+from backend.services.labour_matching_engine import LabourMatchingEngine
 from backend.database.queries import DatabaseQueries
-from backend.utils.export_utils import create_download_link, export_multiple_sheets
+from backend.utils.export_utils import (
+    create_download_link, 
+    export_multiple_sheets,
+    generate_parts_reconciliation_report,
+    generate_labour_reconciliation_report
+)
 import tempfile
 import os
 
@@ -205,9 +211,6 @@ def render():
             st.write("Current unlinked parts issues and matching candidates")
             
             with st.spinner('Generating parts reconciliation report...'):
-                from backend.services.matching_engine import MatchingEngine
-                from backend.utils.export_utils import generate_parts_reconciliation_report
-                
                 matching_engine = MatchingEngine()
                 
                 # Fetch data
@@ -278,9 +281,6 @@ def render():
             st.write("Current unlinked labour entries and matching candidates")
             
             with st.spinner('Generating labour reconciliation report...'):
-                from backend.services.labour_matching_engine import LabourMatchingEngine
-                from backend.utils.export_utils import generate_labour_reconciliation_report
-                
                 labour_engine = LabourMatchingEngine()
                 
                 # Fetch data
