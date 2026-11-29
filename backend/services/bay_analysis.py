@@ -41,10 +41,39 @@ class BayAnalysisService:
         Returns:
             DataFrame with columns: bay_id, bay_name, bay_type, total_occupied_hours, 
                                    available_hours, utilization_percent
+        
+        Note:
+            Overlapping assignments for the same bay are summed together. This may result
+            in utilization > 100% if multiple vehicles occupy the same bay during 
+            overlapping time periods (current behavior documented).
         """
         try:
+            # Validate date range
+            if start_date and end_date:
+                start_dt = pd.to_datetime(start_date)
+                end_dt = pd.to_datetime(end_date)
+                if start_dt > end_dt:
+                    # Return empty DataFrame with correct columns if date range is invalid
+                    return pd.DataFrame(columns=[
+                        'bay_id', 'bay_name', 'bay_type', 'total_occupied_hours',
+                        'available_hours', 'utilization_percent'
+                    ])
+            
             # Get bay assignments
             assignments = self.db.get_bay_assignments(start_date=start_date, end_date=end_date)
+            
+            if assignments.empty:
+                return pd.DataFrame(columns=[
+                    'bay_id', 'bay_name', 'bay_type', 'total_occupied_hours',
+                    'available_hours', 'utilization_percent'
+                ])
+            
+            # Filter out assignments with invalid timestamps
+            # Remove rows where bay_entry_at or bay_exit_at is null
+            assignments = assignments.dropna(subset=['bay_entry_at', 'bay_exit_at'])
+            
+            # Remove rows where bay_entry_at > bay_exit_at
+            assignments = assignments[assignments['bay_entry_at'] <= assignments['bay_exit_at']]
             
             if assignments.empty:
                 return pd.DataFrame(columns=[
@@ -123,6 +152,11 @@ class BayAnalysisService:
         
         Returns:
             DataFrame with columns: month, avg_utilization_percent
+        
+        Note:
+            Uses 30-day approximation for monthly calculations. This is an estimate
+            since actual months vary between 28-31 days. For precise calculations,
+            use actual calendar days per month.
         """
         try:
             # Get all bay assignments

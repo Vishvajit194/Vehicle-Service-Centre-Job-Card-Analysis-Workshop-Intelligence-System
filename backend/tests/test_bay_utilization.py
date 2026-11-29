@@ -247,3 +247,112 @@ def test_should_handle_zero_operating_hours_gracefully():
                 # If ZeroDivisionError is raised, test documents the current behavior
                 # This should be fixed in the implementation to handle gracefully
                 pytest.fail("BayAnalysisService should handle zero operating hours without raising ZeroDivisionError")
+
+
+def test_invalid_date_range():
+    """Test that invalid date range (start > end) returns empty DataFrame."""
+    service = BayAnalysisService()
+    
+    mock_data = pd.DataFrame([
+        {
+            'bay_id': 1,
+            'bay_name': 'Bay A',
+            'bay_type': 'Standard',
+            'occupied_hours': 10.0,
+            'bay_entry_at': pd.Timestamp('2024-01-01'),
+            'bay_exit_at': pd.Timestamp('2024-01-07'),
+        }
+    ])
+    
+    with patch.object(service.db, 'get_bay_assignments', return_value=mock_data):
+        # Start date after end date - should return empty
+        result = service.calculate_bay_utilization(
+            start_date='2024-01-10',
+            end_date='2024-01-01'
+        )
+        
+        assert len(result) == 0
+        # Verify correct columns exist
+        assert list(result.columns) == [
+            'bay_id', 'bay_name', 'bay_type', 'total_occupied_hours',
+            'available_hours', 'utilization_percent'
+        ]
+
+
+def test_missing_timestamps():
+    """Test that assignments with null bay_entry_at or bay_exit_at are filtered out."""
+    service = BayAnalysisService()
+    
+    mock_data = pd.DataFrame([
+        {
+            'bay_id': 1,
+            'bay_name': 'Bay A',
+            'bay_type': 'Standard',
+            'occupied_hours': 10.0,
+            'bay_entry_at': pd.NaT,  # Null entry timestamp
+            'bay_exit_at': pd.Timestamp('2024-01-07'),
+        },
+        {
+            'bay_id': 2,
+            'bay_name': 'Bay B',
+            'bay_type': 'Standard',
+            'occupied_hours': 20.0,
+            'bay_entry_at': pd.Timestamp('2024-01-01'),
+            'bay_exit_at': pd.NaT,  # Null exit timestamp
+        },
+        {
+            'bay_id': 3,
+            'bay_name': 'Bay C',
+            'bay_type': 'Standard',
+            'occupied_hours': 30.0,
+            'bay_entry_at': pd.Timestamp('2024-01-01'),
+            'bay_exit_at': pd.Timestamp('2024-01-07'),
+        }
+    ])
+    
+    with patch.object(service.db, 'get_bay_assignments', return_value=mock_data):
+        result = service.calculate_bay_utilization(
+            start_date='2024-01-01',
+            end_date='2024-01-07'
+        )
+        
+        # Should only have Bay C with valid timestamps
+        assert len(result) == 1
+        assert result.iloc[0]['bay_name'] == 'Bay C'
+        assert result.iloc[0]['total_occupied_hours'] == 30.0
+
+
+def test_invalid_timestamp_order():
+    """Test that assignments where bay_entry_at > bay_exit_at are filtered out."""
+    service = BayAnalysisService()
+    
+    mock_data = pd.DataFrame([
+        {
+            'bay_id': 1,
+            'bay_name': 'Bay A',
+            'bay_type': 'Standard',
+            'occupied_hours': 10.0,
+            'bay_entry_at': pd.Timestamp('2024-01-10'),  # Entry after exit
+            'bay_exit_at': pd.Timestamp('2024-01-01'),
+        },
+        {
+            'bay_id': 2,
+            'bay_name': 'Bay B',
+            'bay_type': 'Standard',
+            'occupied_hours': 20.0,
+            'bay_entry_at': pd.Timestamp('2024-01-01'),
+            'bay_exit_at': pd.Timestamp('2024-01-07'),  # Valid
+        }
+    ])
+    
+    with patch.object(service.db, 'get_bay_assignments', return_value=mock_data):
+        result = service.calculate_bay_utilization(
+            start_date='2024-01-01',
+            end_date='2024-01-10'
+        )
+        
+        # Should only have Bay B with valid timestamp order
+        assert len(result) == 1
+        assert result.iloc[0]['bay_name'] == 'Bay B'
+        assert result.iloc[0]['total_occupied_hours'] == 20.0
+
