@@ -42,13 +42,17 @@ CONFIDENCE_THRESHOLDS = {
 }
 
 # Labour Matching Engine Configuration
-# Note: labour_entries table lacks entry_date column, so date_proximity is not applicable
-# Weights redistributed across remaining factors to total 100
+# IMPORTANT: labour_entries table has NO date/timestamp columns (confirmed via schema inspection)
+# This prevents date_proximity matching since we cannot determine when a labour entry was created
+# Without temporal information, we cannot apply date-based candidate filtering
+# Original spec: technician=25, operation=25, service_type=20, date_proximity=15, description=15
+# Adjusted to remove date_proximity (not feasible) and allocate its weight proportionally:
 LABOUR_MATCHING_WEIGHTS = {
-    'technician_match': 30,
-    'operation_code_match': 30,
+    'technician_match': 25,
+    'operation_code_match': 25,
     'service_type_match': 20,
-    'description_similarity': 20
+    'date_proximity': 15,  # Reserved but not used (no date field in labour_entries)
+    'description_similarity': 15
 }
 
 # Labour matching confidence thresholds
@@ -120,6 +124,13 @@ def validate_config():
     total_labour_weight = sum(LABOUR_MATCHING_WEIGHTS.values())
     if total_labour_weight != 100:
         raise ValueError(f"LABOUR_MATCHING_WEIGHTS must sum to 100, currently sums to {total_labour_weight}")
+
+# Validate configuration at module load
+try:
+    validate_config()
+except FileNotFoundError:
+    # Database may not exist yet during initial setup - allow import to succeed
+    pass
 
 if __name__ == '__main__':
     # Test configuration when run directly

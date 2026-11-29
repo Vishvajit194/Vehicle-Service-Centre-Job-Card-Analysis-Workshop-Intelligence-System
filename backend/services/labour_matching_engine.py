@@ -56,11 +56,19 @@ class LabourMatchingEngine:
         """
         Find candidate job cards for a labour entry.
         
+        LIMITATION: Cannot apply date-based filtering because labour_entries table 
+        has no date/timestamp columns. This means candidates span the technician's 
+        entire job history, potentially including months-old repair orders.
+        
+        Unlike parts reconciliation (which filters to ±7 days via parts_issues.issue_date),
+        labour matching must rely solely on technician ID filtering, which may produce
+        large candidate pools and reduce match precision.
+        
         Args:
             labour_entry: Series containing labour entry data
         
         Returns:
-            DataFrame of candidate repair orders
+            DataFrame of candidate repair orders (filtered by technician only)
         """
         try:
             # Get all repair orders
@@ -70,15 +78,12 @@ class LabourMatchingEngine:
                 return pd.DataFrame()
             
             # Filter by technician if available
+            # This is the ONLY filtering we can do since labour_entries has no date field
             technician_id = labour_entry.get('technician_id')
             if pd.notna(technician_id):
                 candidates = all_orders[all_orders['mechanic_id'] == technician_id].copy()
             else:
                 candidates = all_orders.copy()
-            
-            # Note: labour_entries doesn't have entry_date column
-            # So we'll rely on other factors for matching
-            # and return all candidates filtered by technician
             
             return candidates
         except Exception as e:
@@ -93,12 +98,16 @@ class LabourMatchingEngine:
         """
         Calculate match score between labour entry and job card.
         
+        IMPORTANT: labour_entries table has no date/timestamp columns, so date_proximity 
+        scoring (15 points) cannot be applied. The 15 points are reserved in config but 
+        effectively unreachable, reducing max achievable score to 85/100.
+        
         Args:
             labour_entry: Series containing labour entry data
             job_card: Series containing repair order data
         
         Returns:
-            Match score (0-100)
+            Match score (0-85, though scale is 0-100)
         """
         try:
             score = 0.0
@@ -109,7 +118,7 @@ class LabourMatchingEngine:
                 if labour_entry['technician_id'] == job_card['mechanic_id']:
                     score += weights['technician_match']
             
-            # 2. Operation code match (30 points) - using fuzzy matching
+            # 2. Operation code match (25 points) - using fuzzy matching
             labour_op_code = str(labour_entry.get('operation_code', '')).strip().upper()
             # Job cards don't have operation codes directly, so we use fuzzy match against work_type
             work_type = str(job_card.get('work_type', '')).upper()
@@ -134,7 +143,11 @@ class LabourMatchingEngine:
                 elif ratio(labour_service, job_work_type) >= 70:
                     score += weights['service_type_match'] * 0.5
             
-            # 4. Description similarity (20 points)
+            # 4. Date proximity (15 points) - CANNOT BE IMPLEMENTED
+            # labour_entries has no date field, so we cannot calculate temporal distance
+            # This 15 points remains unreachable, capping max score at 85
+            
+            # 5. Description similarity (15 points)
             labour_desc = str(labour_entry.get('operation_description', ''))
             job_work_type = str(job_card.get('work_type', ''))
             

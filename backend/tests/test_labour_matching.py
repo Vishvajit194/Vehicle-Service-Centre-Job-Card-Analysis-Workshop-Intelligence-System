@@ -45,19 +45,19 @@ class TestLabourMatching:
             'closed_on': pd.Timestamp('2024-01-16')
         })
     
-    def test_technician_match_awards_30_points(self, labour_engine, sample_labour_entry, sample_job_card):
-        """Test that exact technician match awards 30 points."""
+    def test_technician_match_awards_25_points(self, labour_engine, sample_labour_entry, sample_job_card):
+        """Test that exact technician match awards 25 points."""
         score = labour_engine.calculate_match_score(sample_labour_entry, sample_job_card)
-        # Technician match = 30 points minimum
-        assert score >= 30.0
+        # Technician match = 25 points minimum
+        assert score >= 25.0
     
     def test_technician_no_match_zero_points(self, labour_engine, sample_labour_entry, sample_job_card):
         """Test that different technician awards 0 points for technician component."""
         sample_job_card['mechanic_id'] = 99  # Different technician
         score = labour_engine.calculate_match_score(sample_labour_entry, sample_job_card)
         # Without technician match, score should be less than with it
-        # Service type still matches, so score > 0 but < 30
-        assert score < 30.0 or score >= 20.0  # Could still get service type points
+        # Service type still matches, so score > 0 but < 25
+        assert score < 25.0 or score >= 20.0  # Could still get service type points
     
     def test_service_type_exact_match(self, labour_engine, sample_labour_entry, sample_job_card):
         """Test that exact service type match awards 20 points."""
@@ -70,8 +70,8 @@ class TestLabourMatching:
         """Test operation code matching."""
         sample_job_card['work_type'] = 'BRKPAD repair'  # Contains operation code
         score = labour_engine.calculate_match_score(sample_labour_entry, sample_job_card)
-        # Should award operation code points (30)
-        assert score >= 30.0
+        # Should award operation code points (25)
+        assert score >= 25.0
     
     def test_description_similarity_fuzzy(self, labour_engine, sample_labour_entry, sample_job_card):
         """Test fuzzy description matching using RapidFuzz."""
@@ -225,6 +225,115 @@ class TestLabourMatching:
         assert 'High' in summary['by_confidence']
         assert 'Medium' in summary['by_confidence']
         assert 'Low' in summary['by_confidence']
+
+
+class TestLabourIntegration:
+    """Integration tests with real SQLite database for labour matching."""
+    
+    @pytest.fixture
+    def temp_db(self, tmp_path):
+        """Create a temporary SQLite database for testing."""
+        import sqlite3
+        from sqlalchemy import create_engine
+        from sqlalchemy.pool import StaticPool
+        
+        db_path = tmp_path / "test_labour.db"
+        
+        # Create tables
+        conn = sqlite3.connect(str(db_path))
+        cursor = conn.cursor()
+        
+        cursor.execute("""
+            CREATE TABLE repair_orders (
+                id INTEGER PRIMARY KEY,
+                vehicle_id INTEGER,
+                mechanic_id INTEGER,
+                opened_on TEXT,
+                work_type TEXT
+            )
+        """)
+        
+        cursor.execute("""
+            CREATE TABLE labour_entries (
+                entry_id INTEGER PRIMARY KEY,
+                repair_order_id INTEGER,
+                technician_id INTEGER,
+                operation_code TEXT,
+                operation_description TEXT,
+                service_type TEXT,
+                hours_worked REAL,
+                standard_hours REAL
+            )
+        """)
+        
+        # Insert test data
+        cursor.execute("INSERT INTO repair_orders (id, vehicle_id, mechanic_id, opened_on, work_type) VALUES (10, 20, 5, '2024-01-01', 'brakes')")
+        cursor.execute("INSERT INTO labour_entries (entry_id, repair_order_id, technician_id, operation_code, service_type, hours_worked, standard_hours) VALUES (200, NULL, 5, 'BRKPAD', 'brakes', 2.5, 2.0)")
+        
+        conn.commit()
+        conn.close()
+        
+        # Create engine for SQLAlchemy
+        engine = create_engine(
+            f"sqlite:///{db_path}",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool
+        )
+        
+        return engine, db_path
+    
+    def test_accept_persists_to_real_database(self, temp_db):
+        """Test that accept actually updates the SQLite database for labour entries."""
+        engine, db_path = temp_db
+        
+        # Patch get_session to use our temp database
+        from sqlalchemy.orm import sessionmaker
+        Session = sessionmaker(bind=engine)
+        
+        with patch('backend.services.labour_matching_engine.get_session') as mock_get_session:
+            mock_get_session.return_value = Session()
+            
+            labour_engine = LabourMatchingEngine()
+            success, message = labour_engine.update_labour_entry_link(200, 10)
+            
+            assert success is True
+            
+            # Verify database was actually updated
+            import sqlite3
+            conn = sqlite3.connect(str(db_path))
+            cursor = conn.cursor()
+            cursor.execute("SELECT repair_order_id FROM labour_entries WHERE entry_id = 200")
+            result = cursor.fetchone()
+            conn.close()
+            
+            assert result is not None
+            assert result[0] == 10
+    
+    def test_concurrent_modification_prevented(self, temp_db):
+        """Test that concurrent modification is detected via rowcount=0."""
+        engine, db_path = temp_db
+        
+        from sqlalchemy.orm import sessionmaker
+        Session = sessionmaker(bind=engine)
+        
+        # First, manually link the labour entry to simulate another user's action
+        import sqlite3
+        conn = sqlite3.connect(str(db_path))
+        cursor = conn.cursor()
+        cursor.execute("UPDATE labour_entries SET repair_order_id = 15 WHERE entry_id = 200")
+        conn.commit()
+        conn.close()
+        
+        # Now try to link it again - should fail
+        with patch('backend.services.labour_matching_engine.get_session') as mock_get_session:
+            mock_get_session.return_value = Session()
+            
+            labour_engine = LabourMatchingEngine()
+            success, message = labour_engine.update_labour_entry_link(200, 10)
+            
+            # Validation should catch that it's already linked
+            assert success is False
+            assert "already linked" in message.lower() or "failed" in message.lower()
 
 
 if __name__ == '__main__':

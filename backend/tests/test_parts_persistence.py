@@ -197,5 +197,111 @@ class TestPartsPersistence:
         mock_session.rollback.assert_called_once()
 
 
+class TestPartsIntegration:
+    """Integration tests with real SQLite database."""
+    
+    @pytest.fixture
+    def temp_db(self, tmp_path):
+        """Create a temporary SQLite database for testing."""
+        import sqlite3
+        from sqlalchemy import create_engine
+        from sqlalchemy.pool import StaticPool
+        
+        db_path = tmp_path / "test.db"
+        
+        # Create tables
+        conn = sqlite3.connect(str(db_path))
+        cursor = conn.cursor()
+        
+        cursor.execute("""
+            CREATE TABLE repair_orders (
+                id INTEGER PRIMARY KEY,
+                vehicle_id INTEGER,
+                mechanic_id INTEGER,
+                opened_on TEXT,
+                work_type TEXT
+            )
+        """)
+        
+        cursor.execute("""
+            CREATE TABLE parts_issues (
+                issue_id INTEGER PRIMARY KEY,
+                repair_order_id INTEGER,
+                part_description TEXT,
+                issue_date TEXT
+            )
+        """)
+        
+        # Insert test data
+        cursor.execute("INSERT INTO repair_orders (id, vehicle_id, mechanic_id, opened_on, work_type) VALUES (1, 10, 5, '2024-01-01', 'brakes')")
+        cursor.execute("INSERT INTO parts_issues (issue_id, repair_order_id, part_description, issue_date) VALUES (100, NULL, 'brake pads', '2024-01-01')")
+        
+        conn.commit()
+        conn.close()
+        
+        # Create engine for SQLAlchemy
+        engine = create_engine(
+            f"sqlite:///{db_path}",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool
+        )
+        
+        return engine, db_path
+    
+    def test_accept_persists_to_real_database(self, temp_db):
+        """Test that accept actually updates the SQLite database."""
+        engine, db_path = temp_db
+        
+        # Patch get_session to use our temp database
+        from sqlalchemy.orm import sessionmaker
+        Session = sessionmaker(bind=engine)
+        
+        with patch('backend.services.matching_engine.get_session') as mock_get_session:
+            mock_get_session.return_value = Session()
+            
+            matching_engine = MatchingEngine()
+            success, message = matching_engine.update_parts_issue_link(100, 1)
+            
+            assert success is True
+            
+            # Verify database was actually updated
+            import sqlite3
+            conn = sqlite3.connect(str(db_path))
+            cursor = conn.cursor()
+            cursor.execute("SELECT repair_order_id FROM parts_issues WHERE issue_id = 100")
+            result = cursor.fetchone()
+            conn.close()
+            
+            assert result is not None
+            assert result[0] == 1
+    
+    def test_concurrent_modification_prevented(self, temp_db):
+        """Test that concurrent modification is detected and prevented."""
+        engine, db_path = temp_db
+        
+        from sqlalchemy.orm import sessionmaker
+        Session = sessionmaker(bind=engine)
+        
+        # First, manually link the parts issue to simulate another user's action
+        import sqlite3
+        conn = sqlite3.connect(str(db_path))
+        cursor = conn.cursor()
+        cursor.execute("UPDATE parts_issues SET repair_order_id = 2 WHERE issue_id = 100")
+        conn.commit()
+        conn.close()
+        
+        # Now try to link it again - should fail due to WHERE repair_order_id IS NULL
+        with patch('backend.services.matching_engine.get_session') as mock_get_session:
+            mock_get_session.return_value = Session()
+            
+            matching_engine = MatchingEngine()
+            # This should fail validation since repair_order_id is no longer NULL
+            success, message = matching_engine.update_parts_issue_link(100, 1)
+            
+            # Note: The validation check will catch that it's already linked
+            assert success is False
+            assert "already linked" in message.lower() or "failed" in message.lower()
+
+
 if __name__ == '__main__':
     pytest.main([__file__, '-v'])

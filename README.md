@@ -41,6 +41,19 @@ Intelligent matching engine for 48 unlinked parts issues featuring:
 - Detailed match explanations with visual indicators
 - Accept/Reject workflow with audit trail
 - Match decisions saved to `.agents/tasks/match_decisions.jsonl`
+- **Database persistence**: Accepted matches update the `parts_issues.repair_order_id` field in SQLite with transaction safety
+
+### 3.5. Labour Reconciliation
+Parallel matching engine for unlinked labour entries featuring:
+- Weighted scoring algorithm (technician 25% + operation code 25% + service type 20% + description similarity 15%)
+- **Schema limitation**: labour_entries table lacks date/timestamp columns, preventing date-based candidate filtering
+  - Unlike parts reconciliation (±7 day window), labour matching returns all repair orders for the matched technician
+  - Maximum achievable score is 85/100 since date_proximity weight (15%) cannot be applied
+  - Candidate pools may span months, potentially reducing match precision
+- Confidence classification (High ≥90%, Medium ≥70%, Low <70%)
+- Accept/Reject workflow with database persistence
+- Synthetic unlinked labour entries for demonstration (use `python backend/utils/create_synthetic_labour.py`)
+- Match decisions saved to `.agents/tasks/labour_match_audit.jsonl`
 
 ### 4. Bay Utilization
 - Per-bay occupancy metrics with percentage calculations
@@ -385,6 +398,10 @@ This system uses synthetic test data for demonstration purposes:
 - **14 database tables** covering customers, vehicles, mechanics, parts, repair orders, invoices, bays, labour, feedback, and more
 - **250 repair orders** (238 original + 12 synthetic comeback scenarios)
 - **48 intentionally unlinked parts issues** for matching exercise
+- **Labour entries**: Original entries in production data are all linked to repair orders
+  - Synthetic unlinked labour entries can be generated for demonstration (see Labour Reconciliation)
+  - **Schema constraint**: labour_entries table has no date/timestamp columns (confirmed via inspection)
+  - This prevents temporal filtering in labour matching, unlike parts reconciliation which filters by issue_date
 - **12 ground-truth repeat repair cases** for algorithm validation
 - **Date range**: 2023-02-05 to 2025-05-19
 
