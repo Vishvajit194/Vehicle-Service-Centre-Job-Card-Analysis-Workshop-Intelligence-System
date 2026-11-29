@@ -142,7 +142,7 @@ pip install -r requirements.txt
 ```
 
 ### Step 4: Place Database File
-Ensure the SQLite database file `vehicle_service_centre_analytics.db` is in the project root directory. If the file is located elsewhere, update the `DATABASE_PATH` in your `.env` file.
+Ensure the SQLite database file `vehicle_service_centre_analytics.db` is in the `database/` directory. If the file is located elsewhere, update the `DATABASE_PATH` in your `.env` file.
 
 ### Step 5: Configure Environment Variables
 ```bash
@@ -163,7 +163,7 @@ Copy `.env.example` to `.env` and customize as needed:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DATABASE_PATH` | `vehicle_service_centre_analytics.db` | Path to SQLite database (relative to project root or absolute path) |
+| `DATABASE_PATH` | `database/vehicle_service_centre_analytics.db` | Path to SQLite database (relative to project root or absolute path) |
 | `APP_TITLE` | `Workshop Intelligence System` | Browser tab title |
 | `APP_ICON` | `🔧` | Browser tab emoji icon |
 | `OPERATING_HOURS_PER_DAY` | `8` | Workshop operating hours per day (used in bay utilization calculations) |
@@ -176,7 +176,7 @@ Copy `.env.example` to `.env` and customize as needed:
 ### Database Path Configuration
 
 The `DATABASE_PATH` can be:
-- **Relative path**: `vehicle_service_centre_analytics.db` (looks in project root)
+- **Relative path**: `database/vehicle_service_centre_analytics.db` (default location)
 - **Absolute path**: `C:\Data\workshop.db` or `/home/user/data/workshop.db`
 - **Subdirectory**: `data/workshop.db`
 
@@ -204,67 +204,61 @@ streamlit run app.py --server.headless true
 ```
 Vehicle Service Centre Job-Card Analysis & Workshop Intelligence System/
 │
-├── app.py                              # Main application entry point with navigation
-├── config.py                           # Configuration management and validation
+├── app.py                              # Main application entry point
 ├── requirements.txt                    # Python dependencies
 ├── .env.example                        # Environment variable template
 ├── .gitignore                          # Git ignore rules
-├── vehicle_service_centre_analytics.db # SQLite database (not in git)
+├── README.md                           # Project documentation
 │
-├── database/                           # Database layer
+├── frontend/                           # Frontend UI components
+│   └── pages/                          # Streamlit page modules
+│       ├── __init__.py
+│       ├── dashboard.py                # Main dashboard (KPIs + charts)
+│       ├── job_cards.py                # Job card viewer with filters
+│       ├── parts_reconciliation.py     # Parts matching UI
+│       ├── bay_utilization.py          # Bay analysis page
+│       ├── technician_productivity.py  # Technician performance page
+│       ├── turnaround_analysis.py      # Turnaround analysis page
+│       ├── repeat_repairs.py           # Repeat repair detection page
+│       ├── customer_feedback.py        # Feedback analysis page
+│       └── reports.py                  # Report generation and export
+│
+├── backend/                            # Backend business logic
+│   ├── config.py                       # Configuration management
 │   ├── __init__.py
-│   ├── connection.py                   # SQLAlchemy engine and session management
-│   └── queries.py                      # Reusable query functions for all 14 tables
+│   │
+│   ├── database/                       # Database layer
+│   │   ├── __init__.py
+│   │   ├── connection.py               # SQLAlchemy engine and session management
+│   │   └── queries.py                  # Reusable query functions
+│   │
+│   ├── services/                       # Business logic layer
+│   │   ├── __init__.py
+│   │   ├── dashboard_service.py        # KPI calculations
+│   │   ├── matching_engine.py          # Parts-to-job-card matching
+│   │   ├── bay_analysis.py             # Bay utilization calculations
+│   │   ├── technician_analysis.py      # Technician productivity metrics
+│   │   ├── turnaround_analysis.py      # Turnaround time analysis
+│   │   ├── repeat_repair.py            # Repeat repair detection
+│   │   └── feedback_analysis.py        # Customer feedback analysis
+│   │
+│   ├── utils/                          # Utility functions
+│   │   ├── __init__.py
+│   │   ├── calculations.py             # Currency and time formatting
+│   │   ├── data_cleaning.py            # Data cleaning utilities
+│   │   └── export_utils.py             # CSV and Excel export
+│   │
+│   └── tests/                          # Test suite
+│       ├── __init__.py
+│       ├── conftest.py                 # Shared fixtures
+│       ├── test_calculations.py        # Utility tests (18 tests)
+│       ├── test_matching.py            # Matching tests (15 tests)
+│       ├── test_turnaround.py          # Turnaround tests (10 tests)
+│       ├── test_bay_utilization.py     # Bay tests (8 tests)
+│       └── test_repeat_repair.py       # Repeat repair tests (13 tests)
 │
-├── services/                           # Business logic layer
-│   ├── __init__.py
-│   ├── dashboard_service.py            # KPI calculations and dashboard data
-│   ├── matching_engine.py              # Parts-to-job-card matching algorithm
-│   ├── bay_analysis.py                 # Bay utilization calculations
-│   ├── technician_analysis.py          # Technician productivity metrics
-│   ├── turnaround_analysis.py          # Turnaround time analysis
-│   ├── repeat_repair.py                # Repeat repair detection algorithm
-│   └── feedback_analysis.py            # Customer feedback analysis
-│
-├── pages/                              # Streamlit page modules
-│   ├── __init__.py
-│   ├── dashboard.py                    # Main dashboard (KPIs + charts)
-│   ├── job_cards.py                    # Job card viewer with filters
-│   ├── parts_reconciliation.py         # Parts matching UI
-│   ├── bay_utilization.py              # Bay analysis page
-│   ├── technician_productivity.py      # Technician performance page
-│   ├── turnaround_analysis.py          # Turnaround analysis page
-│   ├── repeat_repairs.py               # Repeat repair detection page
-│   ├── customer_feedback.py            # Feedback analysis page
-│   └── reports.py                      # Report generation and export
-│
-├── utils/                              # Utility functions
-│   ├── __init__.py
-│   ├── calculations.py                 # Currency and time formatting helpers
-│   └── export_utils.py                 # CSV and Excel export functions
-│
-├── tests/                              # Pytest test suite
-│   ├── __init__.py
-│   ├── conftest.py                     # Shared fixtures and mocks
-│   ├── test_calculations.py            # Utility function tests (18 tests)
-│   ├── test_matching.py                # Parts matching tests (15 tests)
-│   ├── test_turnaround.py              # Turnaround analysis tests (10 tests)
-│   ├── test_bay_utilization.py         # Bay utilization tests (8 tests)
-│   └── test_repeat_repair.py           # Repeat repair tests (13 tests)
-│
-├── .agents/                            # Agent-generated artifacts
-│   └── tasks/
-│       └── match_decisions.jsonl       # Parts matching audit trail
-│
-└── Documentation (Markdown files)
-    ├── README.md                       # This file
-    ├── MATCHING_ALGORITHM.md           # Detailed matching engine documentation
-    ├── KPI_FORMULAS.md                 # All KPI calculation formulas
-    ├── DATABASE_SCHEMA.md              # Database schema and relationships
-    ├── DEPLOYMENT.md                   # Deployment guide
-    ├── DATASET_ANALYSIS.md             # Dataset structure analysis
-    ├── IMPLEMENTATION_PLAN.md          # Development roadmap
-    └── PROJECT_STATUS.md               # Implementation status tracker
+└── database/                           # Database storage
+    └── vehicle_service_centre_analytics.db  # SQLite database
 ```
 
 ## Module Descriptions

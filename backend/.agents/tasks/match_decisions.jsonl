@@ -1,0 +1,5 @@
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T09:16:28.818832"}
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T09:16:59.852449"}
+{"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T09:16:59.860593"}
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T09:17:13.355614"}
+{"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T09:17:13.360498"}

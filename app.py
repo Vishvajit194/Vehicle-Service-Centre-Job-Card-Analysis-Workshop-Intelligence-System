@@ -3,7 +3,7 @@ Main Streamlit application entry point for Workshop Intelligence System.
 """
 
 import streamlit as st
-import config
+from backend import config
 
 st.set_page_config(
     page_title=config.APP_TITLE,
@@ -11,13 +11,15 @@ st.set_page_config(
     layout="wide"
 )
 
-from pages import dashboard, job_cards, parts_reconciliation, bay_utilization, \
-    technician_productivity, turnaround_analysis, repeat_repairs, customer_feedback, reports
+from frontend.pages import dashboard, job_cards, parts_reconciliation, labour_reconciliation, \
+    bay_utilization, technician_productivity, turnaround_analysis, repeat_repairs, \
+    customer_feedback, reports
 
 PAGES = {
     "📊 Dashboard": dashboard,
     "📋 Job Cards": job_cards,
     "🔩 Parts Reconciliation": parts_reconciliation,
+    "🔧 Labour Reconciliation": labour_reconciliation,
     "🏗️ Bay Utilization": bay_utilization,
     "👷 Technician Productivity": technician_productivity,
     "⏱️ Turnaround Analysis": turnaround_analysis,
