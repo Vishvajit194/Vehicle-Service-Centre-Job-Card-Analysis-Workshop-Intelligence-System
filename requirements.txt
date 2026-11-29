@@ -1,3 +1,4 @@
+
 # Core Framework
 streamlit==1.31.0
 
@@ -6,7 +7,7 @@ sqlalchemy==2.0.25
 
 # Data Processing
 pandas==2.2.0
-numpy==1.26.3
+numpy==1.26.4
 
 # Visualization
 plotly==5.18.0
@@ -14,11 +15,14 @@ plotly==5.18.0
 # Fuzzy Matching
 rapidfuzz==3.6.1
 
-# Sentiment Analysis (basic)
+# Sentiment Analysis
 scikit-learn==1.4.0
 
 # Excel Export
 openpyxl==3.1.2
+
+# PyArrow compatibility
+pyarrow==15.0.2
 
 # Testing
 pytest==8.0.0
@@ -26,6 +30,3 @@ pytest-cov==4.1.0
 
 # Environment Variables
 python-dotenv==1.0.1
-
-numpy==1.26.4
-pyarrow==15.0.2
