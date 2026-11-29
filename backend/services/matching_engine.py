@@ -307,6 +307,12 @@ class MatchingEngine:
         """
         Save match decision to audit trail and update database if accepted.
         
+        IMPORTANT: SQLite and JSONL audit trail are not atomic. If the database
+        update succeeds but the JSONL write fails, the database link persists but
+        no audit record is created. This is acceptable for the demo/academic context.
+        In a production system, consider using database-level audit logging or
+        implementing a two-phase commit pattern.
+        
         Args:
             issue_id: Parts issue ID
             job_card_id: Job card (repair order) ID

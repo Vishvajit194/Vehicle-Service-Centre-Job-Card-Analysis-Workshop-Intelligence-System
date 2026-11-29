@@ -37,23 +37,30 @@ The Workshop Intelligence System addresses critical operational challenges faced
 ### 3. Parts Reconciliation
 Intelligent matching engine for 48 unlinked parts issues featuring:
 - Weighted scoring algorithm (vehicle 40% + date 25% + technician 15% + part relevance 20%)
+- **Maximum score**: 100 points when all factors match (vehicle match, issued during job, same technician, relevant part)
 - Confidence classification (High ≥90%, Medium ≥70%, Low <70%)
 - Detailed match explanations with visual indicators
 - Accept/Reject workflow with audit trail
 - Match decisions saved to `.agents/tasks/match_decisions.jsonl`
 - **Database persistence**: Accepted matches update the `parts_issues.repair_order_id` field in SQLite with transaction safety
+- **Non-atomic persistence**: SQLite updates and JSONL audit writes are separate operations (see Database Persistence)
 
 ### 3.5. Labour Reconciliation
 Parallel matching engine for unlinked labour entries featuring:
 - Weighted scoring algorithm (technician 25% + operation code 25% + service type 20% + description similarity 15%)
-- **Schema limitation**: labour_entries table lacks date/timestamp columns, preventing date-based candidate filtering
-  - Unlike parts reconciliation (±7 day window), labour matching returns all repair orders for the matched technician
+- **Schema limitation**: labour_entries table lacks date/timestamp columns, preventing genuine temporal matching
+  - Unlike parts reconciliation which uses parts_issues.issued_at (±7 day window), labour matching has no entry date
+  - The 90-day candidate filter uses repair_orders.opened_on as a heuristic, not actual labour entry dates
+  - This is a repair order recency filter, not date proximity scoring
   - Maximum achievable score is 85/100 since date_proximity weight (15%) cannot be applied
-  - Candidate pools may span months, potentially reducing match precision
-- Confidence classification (High ≥90%, Medium ≥70%, Low <70%)
+  - Candidate pools are filtered by technician + 90-day repair order recency
+- **Recalibrated confidence thresholds**: High ≥80%, Medium ≥60%, Low <60%
+  - Thresholds adjusted to account for maximum achievable score of 85 points
+  - High confidence requires strong match on all available factors (technician, operation code, service type, description)
 - Accept/Reject workflow with database persistence
 - Synthetic unlinked labour entries for demonstration (use `python backend/utils/create_synthetic_labour.py`)
 - Match decisions saved to `.agents/tasks/labour_match_audit.jsonl`
+- **Non-atomic persistence**: SQLite updates and JSONL audit writes are separate operations (see Database Persistence)
 
 ### 4. Bay Utilization
 - Per-bay occupancy metrics with percentage calculations
@@ -192,6 +199,34 @@ The `DATABASE_PATH` can be:
 - **Relative path**: `database/vehicle_service_centre_analytics.db` (default location)
 - **Absolute path**: `C:\Data\workshop.db` or `/home/user/data/workshop.db`
 - **Subdirectory**: `data/workshop.db`
+
+## Database Persistence
+
+### Match Decision Persistence
+Both parts and labour reconciliation engines persist accepted matches to SQLite and audit trails to JSONL files.
+
+**Persistence behavior**:
+1. When a match is **accepted**: 
+   - SQLite database is updated first (parts_issues.repair_order_id or labour_entries.repair_order_id)
+   - Transaction commit ensures database consistency
+   - JSONL audit record is then appended to file (.agents/tasks/match_decisions.jsonl or labour_match_audit.jsonl)
+
+2. When a match is **rejected**:
+   - Database is not modified
+   - Rejection decision is logged to JSONL audit trail only
+
+**Non-atomic behavior**:
+- SQLite and JSONL writes are **not atomic** across both systems
+- If database update succeeds but JSONL write fails: database link persists, but no audit record is created
+- If database update fails: transaction rolls back, no JSONL record is written
+- This design is acceptable for the demo/academic context
+- For production use, consider database-level audit logging or implementing two-phase commit
+
+**Failure policy**:
+- Database errors during accept operations return `(False, error_message)` - no changes persist
+- JSONL write failures raise exceptions logged to application logs
+- Concurrent modifications are protected by SQLAlchemy session management and database transaction isolation
+- Duplicate assignments are prevented by checking existing repair_order_id values before update
 
 ## Running the Application
 
@@ -370,24 +405,29 @@ The project includes a comprehensive test suite with 64 tests covering core busi
 
 ### Run All Tests
 ```bash
-pytest
+# From project root
+python -m pytest backend/tests/ -q
+
+# Or using pytest directly
+pytest backend/tests/
 ```
 
 ### Run with Coverage Report
 ```bash
-pytest --cov=services --cov=utils --cov-report=term-missing
+pytest backend/tests/ --cov=backend/services --cov=backend/utils --cov-report=term-missing
 ```
 
 ### Run Specific Test Module
 ```bash
-pytest tests/test_matching.py
-pytest tests/test_repeat_repair.py
+python -m pytest backend/tests/test_matching.py -v
+python -m pytest backend/tests/test_labour_matching.py -v
+python -m pytest backend/tests/test_repeat_repair.py -v
 ```
 
 ### Test Coverage Summary
 - **Total Tests**: 64
 - **Core Business Logic Coverage**: 35-76% across modules
-- **Modules Tested**: calculations, matching engine, turnaround analysis, bay utilization, repeat repair
+- **Modules Tested**: calculations, matching engine, labour matching, turnaround analysis, bay utilization, repeat repair
 
 All tests pass successfully. See `PROJECT_STATUS.md` for detailed test results.
 
@@ -398,10 +438,11 @@ This system uses synthetic test data for demonstration purposes:
 - **14 database tables** covering customers, vehicles, mechanics, parts, repair orders, invoices, bays, labour, feedback, and more
 - **250 repair orders** (238 original + 12 synthetic comeback scenarios)
 - **48 intentionally unlinked parts issues** for matching exercise
-- **Labour entries**: Original entries in production data are all linked to repair orders
-  - Synthetic unlinked labour entries can be generated for demonstration (see Labour Reconciliation)
-  - **Schema constraint**: labour_entries table has no date/timestamp columns (confirmed via inspection)
-  - This prevents temporal filtering in labour matching, unlike parts reconciliation which filters by issue_date
+- **Labour entries**: Original production labour_entries are all linked to repair orders (repair_order_id populated)
+  - Synthetic unlinked labour entries can be generated for demonstration: `python backend/utils/create_synthetic_labour.py`
+  - **Schema constraint**: labour_entries table has NO date/timestamp columns (confirmed via code and schema inspection)
+  - This prevents genuine temporal matching, unlike parts_issues which has issued_at timestamp
+  - Labour matching uses repair_orders.opened_on as a 90-day recency filter (heuristic), not actual labour entry dates
 - **12 ground-truth repeat repair cases** for algorithm validation
 - **Date range**: 2023-02-05 to 2025-05-19
 
