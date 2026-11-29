@@ -1,0 +1,7 @@
+{
+  "task_id": "task-workshop-gap-fixes",
+  "task_description": "Fix 4 failing tests, recalibrate labour matching confidence scoring, harden bay utilization edge cases, verify persistence/audit reliability, validate technician productivity, verify reports, and update documentation for the Workshop Intelligence System",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004"],
+  "blocked_reason": null
+}

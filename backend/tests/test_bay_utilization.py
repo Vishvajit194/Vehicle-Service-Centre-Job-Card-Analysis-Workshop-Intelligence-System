@@ -232,7 +232,7 @@ def test_should_handle_zero_operating_hours_gracefully():
     ])
     
     # Patch config to have zero operating hours
-    with patch('config.OPERATING_HOURS_PER_DAY', 0):
+    with patch('services.bay_analysis.config.OPERATING_HOURS_PER_DAY', 0):
         with patch.object(service.db, 'get_bay_assignments', return_value=mock_data):
             # Should either return empty result or handle zero division
             try:

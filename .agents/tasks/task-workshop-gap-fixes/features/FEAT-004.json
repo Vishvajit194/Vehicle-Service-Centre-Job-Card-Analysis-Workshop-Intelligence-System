@@ -1,0 +1,33 @@
+{
+  "id": "FEAT-004",
+  "type": "docs",
+  "description": "Document persistence and audit reliability for both matching engines, verify reports functionality, and update README with accurate documentation of labour reconciliation limitations, confidence scoring methodology, synthetic data, database persistence behavior, and test execution. This feature depends on FEAT-002 being complete (for confidence scoring documentation).",
+  "status": "pending",
+  "steps": [
+    "1. Add docstring to save_match_decision() in backend/services/matching_engine.py at line 180 documenting the non-atomic behavior: 'IMPORTANT: SQLite and JSONL audit trail are not atomic. If DB update succeeds but JSONL write fails, the database link persists but no audit record is created. This is acceptable for the demo/academic context.'",
+    "2. Add the same docstring to save_match_decision() in backend/services/labour_matching_engine.py at line 242",
+    "3. Verify report generation in frontend/pages/reports.py includes issue-level and entry-level details for parts and labour reconciliation, linked/unlinked status is accurate, CSV/Excel exports work via backend/utils/export_utils.py (read code and trace logic)",
+    "4. Update README.md labour reconciliation section (around line 94): add note that labour_entries has no date/timestamp columns, 90-day filter is a repair_orders.opened_on heuristic not actual labour date matching",
+    "5. Update README.md confidence scoring section: explain labour matching max score is 85/100 due to missing date field, thresholds recalibrated to high=80 medium=60",
+    "6. Update README.md synthetic demonstration records section (around line 320): confirm labour entries in production data are linked, synthetic unlinked entries can be generated",
+    "7. Update README.md database persistence section: add note about SQLite + JSONL not being atomic, document failure policy",
+    "8. Verify README.md test execution commands are correct and pytest commands work"
+  ],
+  "acceptance_criteria": [
+    "Both matching engines have docstrings documenting non-atomic SQLite + JSONL behavior",
+    "Code review of frontend/pages/reports.py confirms all report requirements met (issue-level details, linked/unlinked status, CSV/Excel exports, summary totals)",
+    "README.md labour reconciliation section documents missing date field limitation",
+    "README.md documents labour confidence scoring: max 85 points, high=80 medium=60",
+    "README.md documents synthetic labour entries and production data state",
+    "README.md documents non-atomic persistence behavior and failure policy",
+    "README.md test execution commands verified to work"
+  ],
+  "verification": [
+    "Review docstrings in matching_engine.py and labour_matching_engine.py",
+    "Review reports.py code for correctness",
+    "Review README.md sections for accuracy",
+    "Run test command from README to verify: python -m pytest backend/tests/ -q"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

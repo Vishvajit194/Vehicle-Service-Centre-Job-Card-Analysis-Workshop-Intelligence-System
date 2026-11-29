@@ -1,0 +1,31 @@
+{
+  "id": "FEAT-003",
+  "type": "fix",
+  "description": "Harden bay utilization edge case handling and validate technician productivity. Add validation for invalid date ranges, missing timestamps, document overlapping assignments and 30-day approximation. Add tests for bay edge cases. Create new test file for technician productivity to verify empty labour data, zero actual hours, and technician_id joins. This feature is independent of FEAT-001 and FEAT-002.",
+  "status": "pending",
+  "steps": [
+    "1. Add date range validation in backend/services/bay_analysis.py calculate_bay_utilization() after line 37: if start_date and end_date provided, validate start_date <= end_date, otherwise return empty DataFrame with correct columns",
+    "2. Add timestamp validation in calculate_bay_utilization() after line 39 (after get_bay_assignments): filter out rows where bay_entry_at or bay_exit_at is null or bay_entry_at > bay_exit_at",
+    "3. Add docstring note to calculate_bay_utilization() explaining that overlapping assignments are summed per bay (current behavior documented)",
+    "4. Add docstring note to get_utilization_trends() line 103 explaining the 30-day approximation for monthly calculations",
+    "5. Add 3 new tests to backend/tests/test_bay_utilization.py: test_invalid_date_range (start > end returns empty), test_missing_timestamps (null bay_entry_at filtered out), test_invalid_timestamp_order (entry > exit filtered out)",
+    "6. Create backend/tests/test_technician_productivity.py with 3 tests: test_empty_labour_data_returns_zero_efficiency (mock empty labour_entries, verify efficiency=0), test_zero_actual_hours_returns_zero_efficiency (mock labour with actual_hours=0, verify no error), test_technician_id_to_mechanic_id_join (mock labour entries with matching IDs, verify join succeeds)",
+    "7. Run bay utilization tests: python -m pytest backend/tests/test_bay_utilization.py -v",
+    "8. Run new technician productivity tests: python -m pytest backend/tests/test_technician_productivity.py -v"
+  ],
+  "acceptance_criteria": [
+    "calculate_bay_utilization() returns empty DataFrame when start_date > end_date",
+    "calculate_bay_utilization() filters out assignments with null or invalid timestamps",
+    "Docstrings document overlapping assignment behavior and 30-day approximation",
+    "New bay tests test_invalid_date_range, test_missing_timestamps, test_invalid_timestamp_order all pass",
+    "New technician tests test_empty_labour_data_returns_zero_efficiency, test_zero_actual_hours_returns_zero_efficiency, test_technician_id_to_mechanic_id_join all pass",
+    "python -m pytest backend/tests/test_bay_utilization.py -v shows all tests passing",
+    "python -m pytest backend/tests/test_technician_productivity.py -v shows all tests passing"
+  ],
+  "verification": [
+    "python -m pytest backend/tests/test_bay_utilization.py -v",
+    "python -m pytest backend/tests/test_technician_productivity.py -v"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

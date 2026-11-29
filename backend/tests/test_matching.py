@@ -222,18 +222,21 @@ def test_should_save_match_decision_creates_file(tmp_path, sample_parts_issue, s
     test_path = tmp_path / 'match_decisions.jsonl'
     engine.match_decisions_path = test_path
     
-    result = engine.save_match_decision(
-        issue_id=1,
-        job_card_id=10,
-        decision='accept',
-        user='test_user'
-    )
-    
-    assert result is True
-    assert test_path.exists()
-    
-    # Verify file content
-    content = test_path.read_text()
-    assert '"issue_id": 1' in content
-    assert '"job_card_id": 10' in content
-    assert '"decision": "accept"' in content
+    # Mock the entire update_parts_issue_link method to return success
+    with patch.object(engine, 'update_parts_issue_link', return_value=(True, 'Parts issue linked to job card')):
+        success, message = engine.save_match_decision(
+            issue_id=1,
+            job_card_id=10,
+            decision='accept',
+            user='test_user'
+        )
+        
+        assert success is True
+        assert 'accepted' in message.lower() or 'linked' in message.lower()
+        assert test_path.exists()
+        
+        # Verify file content
+        content = test_path.read_text()
+        assert '"issue_id": 1' in content
+        assert '"job_card_id": 10' in content
+        assert '"decision": "accept"' in content

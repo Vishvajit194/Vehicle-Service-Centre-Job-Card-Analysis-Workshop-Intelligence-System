@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-001",
+  "type": "fix",
+  "description": "Fix 3 failing unit tests: format_hours(None) and format_hours(negative) to return '0h 0m' instead of '0m', bay utilization to handle zero operating hours gracefully, and test_should_save_match_decision_creates_file to validate tuple return and use mocked database instead of production DB",
+  "status": "completed",
+  "steps": [
+    "1. Fix format_hours() in backend/utils/calculations.py line 68-70: change return value from '0m' to '0h 0m' for None and negative input",
+    "2. Fix calculate_bay_utilization() in backend/services/bay_analysis.py: add guard after line 64 to check if available_hours_per_bay <= 0, if true set utilization_percent to 0.0 instead of dividing",
+    "3. Fix test_should_save_match_decision_creates_file in backend/tests/test_matching.py line 220-232: change assertion to unpack tuple (success, message) = result, mock get_session to avoid production DB, verify success is True and message contains 'accepted' or 'linked'",
+    "4. Run pytest for the 3 specific tests to verify they pass: python -m pytest backend/tests/test_calculations.py::test_should_format_hours_none backend/tests/test_calculations.py::test_should_format_hours_negative backend/tests/test_bay_utilization.py::test_should_handle_zero_operating_hours_gracefully backend/tests/test_matching.py::test_should_save_match_decision_creates_file -v"
+  ],
+  "acceptance_criteria": [
+    "format_hours(None) returns '0h 0m'",
+    "format_hours(-1) returns '0h 0m'",
+    "Bay utilization returns 0% when OPERATING_HOURS_PER_DAY is 0",
+    "test_should_save_match_decision_creates_file unpacks tuple return value and uses mocked database",
+    "All 4 targeted tests pass: python -m pytest backend/tests/test_calculations.py::test_should_format_hours_none backend/tests/test_calculations.py::test_should_format_hours_negative backend/tests/test_bay_utilization.py::test_should_handle_zero_operating_hours_gracefully backend/tests/test_matching.py::test_should_save_match_decision_creates_file -v shows 4 passed"
+  ],
+  "verification": [
+    "python -m pytest backend/tests/test_calculations.py::test_should_format_hours_none backend/tests/test_calculations.py::test_should_format_hours_negative -v",
+    "python -m pytest backend/tests/test_bay_utilization.py::test_should_handle_zero_operating_hours_gracefully -v",
+    "python -m pytest backend/tests/test_matching.py::test_should_save_match_decision_creates_file -v"
+  ],
+  "blocked_reason": null,
+  "findings": "All 4 target tests now pass. Full test suite passes (90/90 tests). Fixes applied: (1) format_hours() returns '0h 0m' for None and negative values, (2) calculate_bay_utilization() safely handles zero available hours without division by zero, (3) test_should_save_match_decision_creates_file unpacks tuple return and mocks update_parts_issue_link method. Additionally fixed test_bay_utilization.py patch path from 'config.OPERATING_HOURS_PER_DAY' to 'services.bay_analysis.config.OPERATING_HOURS_PER_DAY' to properly patch the imported config module."
+}

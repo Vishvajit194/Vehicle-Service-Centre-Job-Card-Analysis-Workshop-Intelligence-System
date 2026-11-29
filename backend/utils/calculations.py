@@ -100,11 +100,11 @@ def format_hours(hours: Optional[Union[int, float]]) -> str:
         hours: Number of hours
     
     Returns:
-        Formatted time string, or '0m' for None/negative values
+        Formatted time string, or '0h 0m' for None/negative values
     """
     try:
         if hours is None or hours < 0:
-            return '0m'
+            return '0h 0m'
         
         hours = float(hours)
         h = int(hours)
@@ -116,7 +116,7 @@ def format_hours(hours: Optional[Union[int, float]]) -> str:
             return f"{h}h {m}m"
     except (TypeError, ValueError) as e:
         logger.warning(f"Failed to format hours: {e}")
-        return '0m'
+        return '0h 0m'
 
 
 def calculate_average(values: List[Optional[Union[int, float]]]) -> float:

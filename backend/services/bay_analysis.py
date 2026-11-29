@@ -80,9 +80,14 @@ class BayAnalysisService:
             
             # Add available hours and calculate utilization percentage
             utilization['available_hours'] = available_hours_per_bay
-            utilization['utilization_percent'] = (
-                utilization['total_occupied_hours'] / utilization['available_hours'] * 100
-            )
+            
+            # Handle zero available hours gracefully to avoid division by zero
+            if available_hours_per_bay <= 0:
+                utilization['utilization_percent'] = 0.0
+            else:
+                utilization['utilization_percent'] = (
+                    utilization['total_occupied_hours'] / utilization['available_hours'] * 100
+                )
             
             return utilization
         except Exception as e:
