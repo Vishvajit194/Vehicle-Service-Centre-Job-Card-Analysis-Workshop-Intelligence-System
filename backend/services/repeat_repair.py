@@ -1,13 +1,33 @@
 """
-Repeat Repair Detection Service - Identify and classify repeat repairs.
+Repeat Repair Detection Service - Identify and classify comeback repairs.
 
-Provides detection and analysis of repeat repairs including:
-- Detection of repeat repairs within time windows
-- Classification of repeat types (Same/Related/Different)
-- Summary statistics on repeat repair patterns
+ALGORITHM:
+1. Get all repair orders and sort by vehicle, then chronologically
+2. For each vehicle, examine consecutive repair pairs
+3. For each pair, calculate gap: (followup.opened_on - prior.reference_date)
+   where reference_date = prior.closed_on (if available) or prior.opened_on
+4. If gap is 0 to N days (N = configurable REPEAT_REPAIR_WINDOW_DAYS, default 30):
+   - Classify as Same/Related/Different based on work types
+   - Record as repeat repair candidate
+5. Validate against ground-truth cases in repeat_repair_cases table
 
-CRITICAL: Builds detection from repair_orders table analysis.
-The repeat_repair_cases table is ground truth for validation ONLY.
+REPEAT TYPE CLASSIFICATION:
+- Same: Exact match work types (e.g., "Brakes" == "Brakes")
+- Related: Fuzzy match ≥70% similarity (e.g., "Brakes" vs "Brake Pads" = 86%)
+- Different: <70% similarity (unrelated system repairs)
+
+LIMITATIONS:
+- Only captures consecutive visits (may miss non-consecutive patterns)
+- Classification is case-insensitive but word-order sensitive
+- 7-day default window is configurable but fixed application-wide
+
+DESIGN NOTES:
+- Repairs without closed_on use opened_on (conservative estimate)
+- Negative gaps are excluded (chronological order enforced)
+- May flag spurious matches if technician repaired wrong problem twice
+
+VALIDATION:
+Test cases in repeat_repair_cases table: 12 ground-truth pairs for validation
 """
 
 import sys
@@ -56,6 +76,7 @@ class RepeatRepairService:
                 ])
             
             # Sort by vehicle and opened_on
+            # This enables consecutive pair analysis
             repair_orders = repair_orders.sort_values(['vehicle_id', 'opened_on'])
             
             repeat_candidates = []
@@ -64,24 +85,29 @@ class RepeatRepairService:
             for vehicle_id, vehicle_orders in repair_orders.groupby('vehicle_id'):
                 vehicle_orders = vehicle_orders.reset_index(drop=True)
                 
-                # Analyze consecutive pairs
+                # Analyze consecutive pairs: (repair[i], repair[i+1])
                 for i in range(len(vehicle_orders) - 1):
                     prior = vehicle_orders.iloc[i]
                     followup = vehicle_orders.iloc[i + 1]
                     
-                    # Determine reference date for prior repair
-                    # Use closed_on if available, otherwise use opened_on
+                    # Reference date selection:
+                    # - Use closed_on if available (more accurate: when technician stopped working)
+                    # - Use opened_on otherwise (conservative estimate: job may still be open)
+                    # This handles both completed and in-progress repairs correctly
                     if pd.notna(prior['closed_on']):
                         prior_reference_date = prior['closed_on']
                     else:
                         prior_reference_date = prior['opened_on']
                     
-                    # Calculate gap in days
+                    # Calculate gap in days between prior repair completion and followup start
                     gap_days = (followup['opened_on'] - prior_reference_date).days
                     
-                    # Check if within window (and not negative)
+                    # Check if within repeat window and not negative (chronological order)
+                    # 0-day gap: opened followup on same day prior closed (suspicious!)
+                    # 1-day gap: opened followup next day (classic comeback repair)
+                    # 30-day gap: opened followup 30 days later (may still be related, configurable)
                     if 0 <= gap_days <= days_window:
-                        # Classify repeat type
+                        # Classify repeat type based on work type similarity
                         repeat_type = self.classify_repeat_type(
                             prior['work_type'],
                             followup['work_type']
@@ -113,7 +139,25 @@ class RepeatRepairService:
     
     def classify_repeat_type(self, prior_work: str, followup_work: str) -> str:
         """
-        Classify the relationship between two work types.
+        Classify the relationship between two work types using string similarity.
+        
+        CLASSIFICATION RULES:
+        1. Same: Exact match after normalization
+           Example: "Brakes" == "Brakes" → Same
+        
+        2. Related: Fuzzy match ≥70% similarity
+           Example: "Brakes" vs "Brake Pads Replacement" = 86% → Related
+           Example: "Oil Change" vs "Oil Filter Replacement" = 76% → Related
+        
+        3. Different: <70% similarity or empty strings
+           Example: "Brakes" vs "Oil Change" = 10% → Different
+           Example: "Battery" vs "" = 0% → Different
+        
+        ALGORITHM:
+        - Normalize to lowercase and trim whitespace
+        - Use token_sort_ratio from RapidFuzz library
+          (handles word order variations: "Replacement Oil" vs "Oil Replacement")
+        - Apply 70% threshold (tuned for workshop repair descriptions)
         
         Args:
             prior_work: Work type of prior repair

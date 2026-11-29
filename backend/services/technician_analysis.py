@@ -31,6 +31,27 @@ class TechnicianAnalysisService:
         """
         Calculate productivity metrics for all technicians including labour efficiency.
         
+        METRICS CALCULATED:
+        - total_jobs: Count of all repair orders assigned to technician
+        - completed_jobs: Count where closed_on date is not NULL
+        - avg_turnaround_days: Mean of (closed_on - opened_on) for completed jobs
+        - actual_hours: Sum of hours_worked from labour_entries
+        - standard_hours: Sum of manufacturer standard times from labour_entries
+        
+        LABOUR EFFICIENCY FORMULA:
+        Efficiency % = (Standard Hours / Actual Hours) × 100
+        
+        INTERPRETATION:
+        - 100% = Completed work in standard manufacturer time
+        - >100% = Faster than standard (above average efficiency)
+        - <100% = Slower than standard (below average efficiency)
+        - 0% = If actual_hours is 0 or missing (safe division)
+        
+        EXAMPLE:
+        Standard hours: 10 (manufacturer spec)
+        Actual hours: 8 (actually spent)
+        Efficiency: (10 / 8) × 100 = 125% (25% faster than standard)
+        
         Returns:
             DataFrame with columns: mechanic_id, mechanic_name, total_jobs, 
                                    completed_jobs, avg_turnaround_days, avg_rating,
@@ -75,11 +96,11 @@ class TechnicianAnalysisService:
                     axis=1
                 )
                 
-                labour_stats.rename(columns={
+                labour_stats = labour_stats.rename(columns={
                     'technician_id': 'mechanic_id',
                     'hours_worked': 'actual_hours',
                     'standard_hours': 'standard_hours'
-                }, inplace=True)
+                })
                 
                 # Merge labour stats with tech stats
                 tech_stats = tech_stats.merge(labour_stats, on='mechanic_id', how='left')

@@ -19,3 +19,6 @@
 {"labour_id": 1, "job_card_id": 10, "decision": "reject", "user": "test_user", "reason": "", "timestamp": "2026-11-29T11:47:36.888945"}
 {"labour_id": 1, "job_card_id": 10, "decision": "reject", "user": "test_user", "reason": "", "timestamp": "2026-11-29T11:48:37.088642"}
 {"labour_id": 1, "job_card_id": 10, "decision": "reject", "user": "test_user", "reason": "", "timestamp": "2026-11-29T12:07:14.468839"}
+{"labour_id": 1, "job_card_id": 10, "decision": "reject", "user": "test_user", "reason": "", "timestamp": "2026-11-29T12:15:30.773116"}
+{"labour_id": 1, "job_card_id": 10, "decision": "reject", "user": "test_user", "reason": "", "timestamp": "2026-11-29T12:16:10.444246"}
+{"labour_id": 1, "job_card_id": 10, "decision": "reject", "user": "test_user", "reason": "", "timestamp": "2026-11-29T12:17:39.286636"}

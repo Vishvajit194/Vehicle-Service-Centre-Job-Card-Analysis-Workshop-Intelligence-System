@@ -37,3 +37,9 @@
 {"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T11:48:37.403213"}
 {"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T12:07:14.761257"}
 {"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T12:07:14.789532"}
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T12:15:31.112727"}
+{"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T12:15:31.194298"}
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T12:16:10.747990"}
+{"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T12:16:10.771861"}
+{"issue_id": 123, "job_card_id": 1, "decision": "reject", "user": "test_user", "timestamp": "2026-11-29T12:17:39.576948"}
+{"issue_id": 123, "job_card_id": 1, "decision": "accept", "user": "test_user", "timestamp": "2026-11-29T12:17:39.603189"}

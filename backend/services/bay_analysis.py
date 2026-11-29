@@ -34,6 +34,23 @@ class BayAnalysisService:
         """
         Calculate bay utilization for each bay.
         
+        BAY UTILIZATION FORMULA:
+        Utilization % = (Occupied Hours / Available Hours) × 100
+        
+        WHERE:
+        - Occupied Hours = Sum of (bay_exit_at - bay_entry_at) for all assignments in period
+        - Available Hours = (days_in_range / 7) × OPERATING_DAYS_PER_WEEK × OPERATING_HOURS_PER_DAY
+        
+        EXAMPLE (1 week, 5-day week, 8-hour days):
+        - Date range: 7 days
+        - Available hours = (7 / 7) × 5 × 8 = 40 hours per bay
+        - Occupied hours: 35 hours (actual time bays were in use)
+        - Utilization: (35 / 40) × 100 = 87.5%
+        
+        CONFIGURATION (from config.py):
+        - OPERATING_DAYS_PER_WEEK: typically 5 (Mon-Fri)
+        - OPERATING_HOURS_PER_DAY: typically 8
+        
         Args:
             start_date: Filter start date (YYYY-MM-DD)
             end_date: Filter end date (YYYY-MM-DD)
@@ -45,7 +62,7 @@ class BayAnalysisService:
         Note:
             Overlapping assignments for the same bay are summed together. This may result
             in utilization > 100% if multiple vehicles occupy the same bay during 
-            overlapping time periods (current behavior documented).
+            overlapping time periods (current behavior documented as acceptable).
         """
         try:
             # Validate date range
@@ -92,8 +109,11 @@ class BayAnalysisService:
                 end = assignments['bay_exit_at'].max()
                 days_in_range = (end - start).days + 1
             
-            # Calculate available hours per bay
-            # Formula: (days_in_range / 7) * OPERATING_DAYS_PER_WEEK * OPERATING_HOURS_PER_DAY
+            # FORMULA: Available Hours = (days / 7) × OPERATING_DAYS_PER_WEEK × OPERATING_HOURS_PER_DAY
+            # This calculates the theoretical maximum working hours per bay
+            # Examples:
+            # - 7 days, 5-day week, 8-hour day = (7/7) × 5 × 8 = 40 hours
+            # - 30 days, 5-day week, 8-hour day = (30/7) × 5 × 8 ≈ 171 hours
             available_hours_per_bay = (
                 (days_in_range / 7) * 
                 config.OPERATING_DAYS_PER_WEEK * 
@@ -105,7 +125,7 @@ class BayAnalysisService:
                 'occupied_hours': 'sum'
             }).reset_index()
             
-            utilization.rename(columns={'occupied_hours': 'total_occupied_hours'}, inplace=True)
+            utilization = utilization.rename(columns={'occupied_hours': 'total_occupied_hours'})
             
             # Add available hours and calculate utilization percentage
             utilization['available_hours'] = available_hours_per_bay
@@ -188,7 +208,7 @@ class BayAnalysisService:
             
             # Average across all bays for each month
             trends = monthly_data.groupby('month')['utilization_percent'].mean().reset_index()
-            trends.rename(columns={'utilization_percent': 'avg_utilization_percent'}, inplace=True)
+            trends = trends.rename(columns={'utilization_percent': 'avg_utilization_percent'})
             
             return trends.sort_values('month')
         except Exception as e:

@@ -2,10 +2,30 @@
 Turnaround Analysis Service - Job completion time analysis.
 
 Provides metrics for analyzing turnaround times including:
-- Overall turnaround statistics
+- Overall turnaround statistics (mean, median, min, max)
 - Breakdown by service type
 - Breakdown by technician
-- Identification of slow jobs
+- Identification of slow jobs exceeding threshold
+
+TURNAROUND CALCULATION:
+Turnaround Days = (closed_on - opened_on) in days
+
+METRICS:
+- Mean: Average job duration
+- Median: Midpoint job duration (robust to outliers)
+- Min: Shortest job turnaround
+- Max: Longest job turnaround
+- Total jobs analyzed: Count of completed jobs (closed_on is not NULL)
+
+EXAMPLE:
+Job opened: 2025-01-10
+Job closed: 2025-01-14
+Turnaround: 4 days
+
+FILTERING:
+- Only completed jobs are analyzed (closed_on must be not NULL)
+- Pending jobs (closed_on = NULL) are excluded from calculations
+- Date range filters applied if specified
 """
 
 import sys
@@ -33,14 +53,38 @@ class TurnaroundAnalysisService:
         end_date: Optional[str] = None
     ) -> Dict[str, Any]:
         """
-        Calculate overall turnaround time statistics.
+        Calculate overall turnaround time statistics for completed jobs.
+        
+        CALCULATION:
+        1. Get all repair orders in date range
+        2. Filter to completed jobs only (closed_on is not NULL)
+        3. Calculate duration: (closed_on - opened_on) in days
+        4. Compute: mean, median, min, max using pandas statistical functions
+        
+        INTERPRETATION:
+        mean_days: Average job duration (use to predict typical turnaround)
+        median_days: Midpoint duration (robust to extreme outliers)
+        min_days: Best-case scenario (fastest job in period)
+        max_days: Worst-case scenario (slowest job in period)
+        
+        EXAMPLE:
+        [4, 5, 5, 6, 7, 8, 100] days (100 is outlier)
+        - mean: 19.4 days (skewed by outlier)
+        - median: 6 days (robust, ignores outlier)
+        - min: 4 days
+        - max: 100 days
         
         Args:
-            start_date: Filter start date (YYYY-MM-DD)
-            end_date: Filter end date (YYYY-MM-DD)
+            start_date: Filter start date (YYYY-MM-DD), or None for all data
+            end_date: Filter end date (YYYY-MM-DD), or None for all data
             
         Returns:
-            Dictionary with mean_days, median_days, min_days, max_days, total_jobs_analyzed
+            Dictionary with keys:
+            - mean_days: Average turnaround (float)
+            - median_days: Median turnaround (float)
+            - min_days: Minimum turnaround (float)
+            - max_days: Maximum turnaround (float)
+            - total_jobs_analyzed: Count of completed jobs (int)
         """
         try:
             # Get repair orders with closed dates only
