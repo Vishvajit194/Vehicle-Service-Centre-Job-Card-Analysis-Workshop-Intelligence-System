@@ -1,2 +1,4 @@
-#!/bin/bash
-streamlit run app.py --server.port=${PORT:-8080} --server.address=0.0.0.0 --server.headless=true
+#!/bin/sh
+set -e
+echo "Starting Streamlit on port ${PORT}"
+exec streamlit run app.py --server.port=${PORT} --server.address=0.0.0.0 --server.headless=true
